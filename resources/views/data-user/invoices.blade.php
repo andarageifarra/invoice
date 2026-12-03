@@ -150,35 +150,23 @@
                 </summary>
 
                 <div class="border-t {{ $isPast ? 'border-slate-200' : 'border-slate-100' }} px-5 py-4">
-                    <dl class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                        <div>
-                            <dt class="text-[11px] font-medium uppercase tracking-wide {{ $isPast ? 'text-slate-400' : 'text-slate-400' }}">No Tagihan</dt>
-                            <dd class="mt-0.5 font-mono text-sm {{ $isPast ? 'text-slate-500' : 'text-slate-800' }}">{{ $noTagihan }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Deskripsi Layanan</dt>
-                            <dd class="mt-0.5 text-sm {{ $isPast ? 'text-slate-500' : 'text-slate-800' }}">{{ $deskripsi ?: '-' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Nilai (DPP)</dt>
-                            <dd class="mt-0.5 text-sm {{ $isPast ? 'text-slate-500' : 'text-slate-800' }}">{{ $rupiah($nilai) }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-[11px] font-medium uppercase tracking-wide text-slate-400">PPN</dt>
-                            <dd class="mt-0.5 text-sm {{ $isPast ? 'text-slate-500' : 'text-slate-800' }}">{{ $rupiah($ppn) }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Harga Sat (Total)</dt>
-                            <dd class="mt-0.5 text-sm font-semibold {{ $isPast ? 'text-slate-500' : 'text-slate-900' }}">{{ $rupiah($hargaSat) }}</dd>
-                        </div>
-                        <div class="sm:col-span-2">
-                            <dt class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Terbilang</dt>
-                            <dd class="mt-0.5 text-sm capitalize {{ $isPast ? 'text-slate-500' : 'text-slate-800' }}">{{ $terbilang ?: '-' }}</dd>
-                        </div>
-                    </dl>
-
                     @if ($invoice)
+                        <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                            <iframe
+                                src="{{ route('data-user.invoices.preview', [$user->id_user, $invoice->periode]) }}"
+                                title="Pratinjau invoice {{ $noTagihan }}"
+                                class="h-[760px] w-full border-0 bg-white"
+                                loading="lazy"
+                            ></iframe>
+                        </div>
                         <div class="mt-4 flex flex-wrap items-center gap-2 border-t {{ $isPast ? 'border-slate-200' : 'border-slate-100' }} pt-4">
+                            <a href="{{ route('data-user.invoices.download', [$user->id_user, $invoice->periode]) }}"
+                               class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-950">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                </svg>
+                                Unduh PDF
+                            </a>
                             @if ($waNumber !== '')
                                 <a href="https://wa.me/{{ $waNumber }}?text={{ $waMessage }}" target="_blank" rel="noopener"
                                    class="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 transition hover:bg-emerald-600 hover:text-white">

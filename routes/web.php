@@ -32,6 +32,16 @@ Route::post('data-user/{id}/invoice', [DataUserController::class, 'storeInvoice'
     ->where('id', '.*')
     ->name('data-user.invoices.store');
 
+Route::get('data-user/{id}/invoice/{periode}/preview', [DataUserController::class, 'previewInvoice'])
+    ->where('id', '.*')
+    ->where('periode', '[0-9]{4}-[0-9]{2}')
+    ->name('data-user.invoices.preview');
+
+Route::get('data-user/{id}/invoice/{periode}/download', [DataUserController::class, 'downloadInvoice'])
+    ->where('id', '.*')
+    ->where('periode', '[0-9]{4}-[0-9]{2}')
+    ->name('data-user.invoices.download');
+
 Route::put('data-user/{id}', [DataUserController::class, 'update'])
     ->where('id', '.*')
     ->name('data-user.update');
