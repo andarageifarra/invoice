@@ -120,7 +120,8 @@ class DataUserTest extends TestCase
             ->assertSee('Belum dibuat')
             ->assertSee('Buat Invoice Periode Ini')
             ->assertSee('wa.me/6281234567890')
-            ->assertSee('mail.google.com');
+            ->assertSee('mail.google.com')
+            ->assertSee('/invoice/2026-12/preview');
     }
 
     public function test_store_invoice_creates_invoice_for_current_period(): void
@@ -138,6 +139,75 @@ class DataUserTest extends TestCase
             'periode' => '2027-01',
             'no_tagihan' => 'INV/2027/01/0001',
         ]);
+    }
+
+    public function test_invoice_document_can_be_previewed_and_downloaded(): void
+    {
+        Carbon::setTestNow('2027-01-10 10:00:00');
+
+        $user = $this->createCustomer();
+        $invoice = DataInvoice::create([
+            'id_user' => $user->id_user,
+            'periode' => '2027-01',
+            'no_tagihan' => 'INV/2027/01/0001',
+            'tgl_tagihan' => '2027-01-01',
+            'tgl_jatuh_tempo' => '2027-01-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 193693.69,
+            'ppn' => 21306.31,
+            'harga_sat' => 215000,
+            'terbilang' => 'seratus lima puluh ribu rupiah',
+        ]);
+
+        $preview = $this->get(route('data-user.invoices.preview', [$user->id_user, $invoice->periode]));
+
+        $preview
+            ->assertOk()
+            ->assertSee('INVOICE')
+            ->assertSee($invoice->no_tagihan)
+            ->assertSee('Urban Access')
+            ->assertSee('Dipointer')
+            ->assertSee('font-family: Calibri')
+            ->assertSee('font-size: 8pt;')
+            ->assertSee('font-size: 22pt;')
+            ->assertSee('font-size: 11pt;')
+            ->assertSee('background: #dae3f3')
+            ->assertSee('border-bottom: none;')
+            ->assertSee('border-top: 0.5px solid #222;')
+            ->assertSee('border-top: 1px solid #404040;')
+            ->assertDontSee('dotted')
+            ->assertSee('01 January 2027')
+            ->assertSee('January 2027')
+            ->assertSee('15 January 2027')
+            ->assertSee('NET JANUARY 2027')
+            ->assertSee('Cijambe')
+            ->assertDontSee('Project Area:')
+            ->assertSee('SUB TOTAL TAGIHAN')
+            ->assertSee('PPN')
+            ->assertSee('193.694')
+            ->assertSee('21.306')
+            ->assertSee('215.000')
+            ->assertSee('JATUH TEMPO');
+
+        $this->assertSame(1, substr_count($preview->getContent(), 'UrbanLite 15 Mbps'));
+
+        $download = $this->get(route('data-user.invoices.download', [$user->id_user, $invoice->periode]));
+
+        $download
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('content-disposition');
+
+        $pdfContent = $download->getContent();
+
+        $this->assertStringContainsString('/MediaBox [0.000 0.000 595.280 841.890]', $pdfContent);
+        $this->assertSame(1, preg_match_all('~\/Type\s+\/Page\b~', $pdfContent));
+
+        $windowsFonts = getenv('WINDIR').DIRECTORY_SEPARATOR.'Fonts';
+
+        if (is_file($windowsFonts.DIRECTORY_SEPARATOR.'calibri.ttf')) {
+            $this->assertStringContainsString('Calibri', $pdfContent);
+        }
     }
 
     public function test_export_excel_downloads_spreadsheet(): void

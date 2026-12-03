@@ -8,12 +8,16 @@ use App\Models\DataLayanan;
 use App\Models\DataUser;
 use App\Support\DataUserExcel;
 use App\Support\Terbilang;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DataUserController extends Controller
@@ -186,6 +190,67 @@ class DataUserController extends Controller
             ->with('success', 'Invoice periode '.DataInvoice::periodeLabel($periode).' berhasil dibuat.');
     }
 
+    public function previewInvoice(string $id, string $periode): View
+    {
+        [$user, $invoice] = $this->resolveInvoiceForDocument($id, $periode);
+
+        return view('data-user.invoice-document', [
+            'user' => $user,
+            'invoice' => $invoice,
+            'calibriFonts' => null,
+            'printMode' => true,
+        ]);
+    }
+
+    public function downloadInvoice(string $id, string $periode): Response
+    {
+        [$user, $invoice] = $this->resolveInvoiceForDocument($id, $periode);
+        $calibriFonts = $this->calibriFontFiles();
+
+        $html = view('data-user.invoice-document', [
+            'user' => $user,
+            'invoice' => $invoice,
+            'calibriFonts' => $calibriFonts,
+            'printMode' => true,
+        ])->render();
+
+        $options = new Options;
+        $options->set('isRemoteEnabled', false);
+
+        if ($calibriFonts !== null) {
+            $fontCacheDirectory = storage_path('framework/cache/dompdf');
+
+            if (! is_dir($fontCacheDirectory)
+                && ! mkdir($fontCacheDirectory, 0755, true)
+                && ! is_dir($fontCacheDirectory)) {
+                throw new RuntimeException('Unable to create the Dompdf font cache directory.');
+            }
+
+            if (! is_writable($fontCacheDirectory)) {
+                throw new RuntimeException('The Dompdf font cache directory is not writable.');
+            }
+
+            $options->set('chroot', [base_path(), $calibriFonts['directory']]);
+            $options->set('fontDir', $fontCacheDirectory);
+            $options->set('fontCache', $fontCacheDirectory);
+            $options->set('defaultFont', 'Calibri');
+        } else {
+            $options->set('defaultFont', 'DejaVu Sans');
+        }
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $filename = str_replace('/', '-', $invoice->no_tagihan).'.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
     public function edit(string $id): View
     {
         $user = DataUser::findOrFail($id);
@@ -263,6 +328,16 @@ class DataUserController extends Controller
         }
 
         return $data;
+    }
+
+    private function resolveInvoiceForDocument(string $id, string $periode): array
+    {
+        $user = DataUser::with('layanan')->findOrFail($id);
+        $invoice = $user->invoices()
+            ->where('periode', $periode)
+            ->firstOrFail();
+
+        return [$user, $invoice];
     }
 
     private function buildDraftInvoice(DataUser $user, string $periode): array
@@ -375,5 +450,41 @@ class DataUserController extends Controller
         }
 
         return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * @return array{directory: string, regular: string, bold: string, italic: string, bold_italic: string}|null
+     */
+    private function calibriFontFiles(): ?array
+    {
+        $windowsDirectory = getenv('WINDIR');
+
+        if ($windowsDirectory === false || $windowsDirectory === '') {
+            return null;
+        }
+
+        $fontDirectory = rtrim($windowsDirectory, '\\/').DIRECTORY_SEPARATOR.'Fonts';
+        $fontFiles = [
+            'regular' => 'calibri.ttf',
+            'bold' => 'calibrib.ttf',
+            'italic' => 'calibrii.ttf',
+            'bold_italic' => 'calibriz.ttf',
+        ];
+
+        foreach ($fontFiles as $fontFile) {
+            if (! is_file($fontDirectory.DIRECTORY_SEPARATOR.$fontFile)) {
+                return null;
+            }
+        }
+
+        $fontUriDirectory = 'file://'.str_replace('\\', '/', $fontDirectory);
+
+        return [
+            'directory' => $fontDirectory,
+            'regular' => $fontUriDirectory.'/calibri.ttf',
+            'bold' => $fontUriDirectory.'/calibrib.ttf',
+            'italic' => $fontUriDirectory.'/calibrii.ttf',
+            'bold_italic' => $fontUriDirectory.'/calibriz.ttf',
+        ];
     }
 }
