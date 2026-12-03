@@ -7,13 +7,31 @@
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Data User</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Master Pelanggan</h1>
-            <p class="mt-1 text-sm text-slate-500">Kelola data pelanggan Urban Access beserta paket layanan dan harga yang berlaku.</p>
+            <p class="mt-1 text-sm text-slate-500">Daftar pelanggan Urban Access. Kelola info akun dan riwayat invoice dari kolom aksi.</p>
         </div>
-        <a href="{{ route('data-user.create') }}"
-           class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/30 transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-            <span class="text-lg leading-none">+</span>
-            Tambah User Baru
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('data-user.export') }}"
+               class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-900 hover:text-white">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Export Excel
+            </a>
+
+            <a href="{{ route('data-user.import') }}"
+               class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-900 hover:text-white">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 7.5 12 3m0 0L7.5 7.5M12 3v13.5" />
+                </svg>
+                Import Excel
+            </a>
+
+            <a href="{{ route('data-user.create') }}"
+               class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/30 transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                <span class="text-lg leading-none">+</span>
+                Tambah User Baru
+            </a>
+        </div>
     </div>
 
     <form method="GET" action="{{ route('data-user.index') }}"
@@ -24,14 +42,14 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
                 </svg>
             </span>
-            <input type="search" name="q" value="{{ $q }}" placeholder="Cari nama pelanggan, ID user, atau blok alamat..."
+            <input type="search" name="q" value="{{ $q }}" placeholder="Cari nama, ID user, blok, atau alamat..."
                    class="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
         </div>
 
         <div class="flex gap-2">
             <select name="proyeksi_area"
                     class="min-w-40 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                <option value="">Semua Area</option>
+                <option value="">Semua Alamat</option>
                 @foreach (['Celeste', 'Cijambe', 'Retail'] as $option)
                     <option value="{{ $option }}" @selected($area === $option)>{{ $option }}</option>
                 @endforeach
@@ -56,71 +74,53 @@
             <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th scope="col" class="px-5 py-3.5">ID User</th>
-                        <th scope="col" class="px-5 py-3.5">Pelanggan</th>
-                        <th scope="col" class="px-5 py-3.5">Paket Layanan</th>
-                        <th scope="col" class="px-5 py-3.5">Proyeksi Area</th>
-                        <th scope="col" class="px-5 py-3.5">Blok &amp; Alamat</th>
-                        <th scope="col" class="px-5 py-3.5 text-right">Harga Berlaku</th>
-                        <th scope="col" class="px-5 py-3.5 text-center">Status</th>
+                        <th scope="col" class="px-4 py-3.5">Nama</th>
+                        <th scope="col" class="px-4 py-3.5">Paket Layanan</th>
+                        <th scope="col" class="px-4 py-3.5">Alamat</th>
+                        <th scope="col" class="px-4 py-3.5">Blok</th>
+                        <th scope="col" class="px-4 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($users as $user)
-                        @php
-                            $harga = $user->hargaBerlaku();
-                            $areaClass = match ($user->proyeksi_area) {
-                                'Celeste' => 'bg-sky-50 text-sky-700 ring-sky-200',
-                                'Cijambe' => 'bg-amber-50 text-amber-700 ring-amber-200',
-                                'Retail' => 'bg-violet-50 text-violet-700 ring-violet-200',
-                                default => 'bg-slate-100 text-slate-600 ring-slate-200',
-                            };
-                            $statusClass = $user->status_user === 'aktif'
-                                ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                                : 'bg-rose-50 text-rose-700 ring-rose-200';
-                        @endphp
                         <tr class="transition hover:bg-slate-50/80">
-                            <td class="whitespace-nowrap px-5 py-4">
-                                <span class="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-700">
-                                    {{ $user->id_user }}
-                                </span>
-                            </td>
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-4">
                                 <p class="font-semibold text-slate-900">{{ $user->nama_pelanggan }}</p>
-                                <p class="mt-0.5 text-xs text-slate-500">{{ $user->no_kontak }}</p>
+                                <p class="mt-0.5 font-mono text-[11px] text-slate-400">{{ $user->id_user }}</p>
                             </td>
-                            <td class="px-5 py-4">
+                            <td class="px-4 py-4">
                                 <p class="font-medium text-slate-800">{{ $user->layanan?->nama_layanan ?? '-' }}</p>
                                 <p class="mt-0.5 text-xs text-slate-500">{{ $user->layanan?->kategori_produk ?? 'Paket tidak ditemukan' }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4">
-                                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $areaClass }}">
-                                    {{ $user->proyeksi_area }}
-                                </span>
+                            <td class="max-w-52 px-4 py-4 text-slate-600">{{ $user->alamat_lengkap ?: '-' }}</td>
+                            <td class="whitespace-nowrap px-4 py-4">
+                                <span class="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{{ $user->blok ?: '-' }}</span>
                             </td>
-                            <td class="max-w-56 px-5 py-4 text-slate-600">{{ $user->blok_alamat }}</td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right">
-                                <div class="flex flex-col items-end">
-                                    <span class="font-semibold text-slate-900">Rp {{ number_format($harga, 0, ',', '.') }}</span>
-                                    @if ($user->harga_khusus !== null)
-                                        <span class="mt-1 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 ring-1 ring-inset ring-amber-200">
-                                            Harga khusus
-                                        </span>
-                                    @else
-                                        <span class="mt-1 text-[10px] uppercase tracking-wide text-slate-400">Harga standar</span>
-                                    @endif
+                            <td class="whitespace-nowrap px-4 py-4">
+                                <div class="flex items-center justify-end gap-2">
+                                    <a href="{{ route('data-user.show', $user->id_user) }}"
+                                       title="Info akun {{ $user->nama_pelanggan }}"
+                                       class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-900 hover:text-white">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                                        </svg>
+                                        Info Akun
+                                    </a>
+
+                                    <a href="{{ route('data-user.invoices', $user->id_user) }}"
+                                       title="Riwayat invoice {{ $user->nama_pelanggan }}"
+                                       class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-600 hover:text-white">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                        </svg>
+                                        Riwayat Invoice
+                                    </a>
                                 </div>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-center">
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset {{ $statusClass }}">
-                                    <span class="h-1.5 w-1.5 rounded-full {{ $user->status_user === 'aktif' ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
-                                    {{ $user->status_user }}
-                                </span>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-16 text-center">
+                            <td colspan="5" class="px-5 py-16 text-center">
                                 <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />

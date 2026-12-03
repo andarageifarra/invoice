@@ -10,3 +10,36 @@ Route::resource('data-user', DataUserController::class)->only([
     'create',
     'store',
 ]);
+
+Route::get('data-user/export', [DataUserController::class, 'exportExcel'])
+    ->name('data-user.export');
+
+Route::get('data-user/import', [DataUserController::class, 'importForm'])
+    ->name('data-user.import');
+
+Route::post('data-user/import', [DataUserController::class, 'importExcel'])
+    ->name('data-user.import.store');
+
+Route::get('data-user/{id}/edit', [DataUserController::class, 'edit'])
+    ->where('id', '.*')
+    ->name('data-user.edit');
+
+Route::get('data-user/{id}/invoice', [DataUserController::class, 'invoices'])
+    ->where('id', '.*')
+    ->name('data-user.invoices');
+
+Route::post('data-user/{id}/invoice', [DataUserController::class, 'storeInvoice'])
+    ->where('id', '.*')
+    ->name('data-user.invoices.store');
+
+Route::put('data-user/{id}', [DataUserController::class, 'update'])
+    ->where('id', '.*')
+    ->name('data-user.update');
+
+Route::get('data-user/{id}', [DataUserController::class, 'show'])
+    ->where('id', '.*')
+    ->name('data-user.show');
+
+Route::delete('data-user/{id}', [DataUserController::class, 'destroy'])
+    ->where('id', '.*')
+    ->name('data-user.destroy');
