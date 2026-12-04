@@ -15,6 +15,13 @@
                 <h2 class="text-base font-semibold text-slate-900">Informasi Pelanggan</h2>
             </div>
 
+            @php
+                $areaTerpilih = old('proyeksi_area', $user?->proyeksi_area ?? (in_array($user?->alamat, ['Celeste', 'Cijambe', 'Retail'], true) ? $user->alamat : null));
+                $butuhBlok = in_array($areaTerpilih, ['Cijambe', 'Celeste'], true);
+                $isRetail = $areaTerpilih === 'Retail';
+                $alamatRetailValue = old('alamat', $isRetail ? ($user?->alamat === 'Retail' ? '' : $user?->alamat) : '');
+            @endphp
+
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <label for="nama_pelanggan" class="mb-1.5 block text-sm font-medium text-slate-700">
@@ -28,11 +35,45 @@
                     @enderror
                 </div>
 
-                <div>
+                <div class="sm:col-span-2">
+                    <label for="proyeksi_area" class="mb-1.5 block text-sm font-medium text-slate-700">
+                        Area <span class="text-rose-500">*</span>
+                    </label>
+                    <select id="proyeksi_area" name="proyeksi_area" required
+                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('proyeksi_area') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                        <option value="" disabled @selected($areaTerpilih === null || $areaTerpilih === '')>Pilih area...</option>
+                        @foreach (['Cijambe', 'Retail', 'Celeste'] as $areaOption)
+                            <option value="{{ $areaOption }}" @selected($areaTerpilih === $areaOption)>{{ $areaOption }}</option>
+                        @endforeach
+                    </select>
+                    <p id="alamat-help-text" class="mt-1.5 text-xs text-slate-500">
+                        <span class="font-medium">Celeste</span>: wajib blok, layanan Celeste-Net, buat &lt; Tgl 15 &amp; kirim Tgl 15 (WhatsApp) &middot;
+                        <span class="font-medium">Cijambe</span>: wajib blok, layanan UrbanLite, buat Akhir bulan &amp; kirim Tgl 1 (WhatsApp) &middot;
+                        <span class="font-medium">Retail</span>: rumah tanpa blok, bebas pilih layanan, buat &lt; Tgl 25 &amp; kirim Tgl 25 (WhatsApp &amp; Email). Reminder H-3, 2, 1.
+                    </p>
+                    @error('proyeksi_area')
+                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div id="alamat-manual-wrapper" class="sm:col-span-2 {{ $isRetail ? '' : 'hidden' }}">
+                    <label for="alamat" class="mb-1.5 block text-sm font-medium text-slate-700">
+                        Alamat Lengkap <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea id="alamat" name="alamat" rows="2" maxlength="255"
+                              @if ($isRetail) required @else disabled @endif
+                              placeholder="Contoh: Jl. Soekarno Hatta No. 123, Kel. Cisaranten, Bandung"
+                              class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('alamat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">{{ $alamatRetailValue }}</textarea>
+                    @error('alamat')
+                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div id="blok-field-wrapper" class="{{ $isRetail ? 'hidden' : '' }}">
                     <label for="blok" class="mb-1.5 block text-sm font-medium text-slate-700">
                         Blok <span class="text-rose-500">*</span>
                     </label>
-                    <input type="text" id="blok" name="blok" value="{{ old('blok', $user?->blok) }}" required maxlength="50"
+                    <input type="text" id="blok" name="blok" value="{{ old('blok', $user?->blok) }}" @if ($butuhBlok) required @endif @if ($isRetail) disabled @endif maxlength="50"
                            placeholder="Contoh: O-14"
                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('blok') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
                     @error('blok')
@@ -51,26 +92,6 @@
                         Format: <span class="font-mono">Tahun/DPI/Bulan/Nomor Urut</span>, contoh <span class="font-mono">{{ $suggestedId }}</span>.
                     </p>
                     @error('id_user')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="sm:col-span-2">
-                    @php
-                        $alamatTerpilih = old('alamat', in_array($user?->alamat, ['Celeste', 'Cijambe', 'Retail'], true) ? $user->alamat : $user?->proyeksi_area);
-                    @endphp
-                    <label for="alamat" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Alamat <span class="text-rose-500">*</span>
-                    </label>
-                    <select id="alamat" name="alamat" required
-                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('alamat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                        <option value="" disabled @selected($alamatTerpilih === null || $alamatTerpilih === '')>Pilih alamat...</option>
-                        @foreach (['Cijambe', 'Retail', 'Celeste'] as $alamatOption)
-                            <option value="{{ $alamatOption }}" @selected($alamatTerpilih === $alamatOption)>{{ $alamatOption }}</option>
-                        @endforeach
-                    </select>
-                    <p class="mt-1.5 text-xs text-slate-500">Pilih salah satu area: <span class="font-medium">Cijambe</span>, <span class="font-medium">Retail</span>, atau <span class="font-medium">Celeste</span>.</p>
-                    @error('alamat')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
@@ -125,62 +146,154 @@
                 <h2 class="text-base font-semibold text-slate-900">Paket Layanan &amp; Tagihan</h2>
             </div>
 
+            @php
+                $layananTerpilih = old('kategori_layanan', $user?->kategori_layanan ?? $user?->layanan?->kategori_produk);
+                $kecepatanTerpilih = old('kecepatan', $user?->kecepatan ?? ($user?->layanan ? trim(str_ireplace($user->layanan->kategori_produk, '', $user->layanan->nama_layanan)) : ''));
+                $speedSuggestions = collect(['10 Mbps', '15 Mbps', '20 Mbps', '30 Mbps', '50 Mbps', '100 Mbps', '200 Mbps'])
+                    ->merge($layanan->map(fn ($p) => trim(str_ireplace($p->kategori_produk, '', $p->nama_layanan))))
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                $initialItems = old('items');
+                if (! is_array($initialItems) || $initialItems === []) {
+                    if ($user) {
+                        $initialItems = $user->resolvedItems();
+                    } else {
+                        $initialItems = [[
+                            'kategori_layanan' => $layananTerpilih ?? '',
+                            'kecepatan' => $kecepatanTerpilih ?? '',
+                            'kuantiti' => 1,
+                            'harga_satuan' => '',
+                        ]];
+                    }
+                }
+            @endphp
+
+            <datalist id="kecepatan-suggestions">
+                @foreach ($speedSuggestions as $speed)
+                    <option value="{{ $speed }}"></option>
+                @endforeach
+            </datalist>
+
+            <div class="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Daftar Layanan &amp; Kuantiti</h3>
+                        <p class="text-xs text-slate-500">Pelanggan dapat memesan lebih dari 1 layanan atau kuantiti lebih dari 1.</p>
+                    </div>
+                    <button type="button" id="add-service-item-btn"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+                        + Tambah Layanan
+                    </button>
+                </div>
+
+                <div id="service-items-container" class="space-y-3">
+                    @foreach ($initialItems as $index => $item)
+                        @php
+                            $itemKategori = $item['kategori_layanan'] ?? '';
+                            $itemKecepatan = $item['kecepatan'] ?? '';
+                            $itemKuantiti = (int) ($item['kuantiti'] ?? 1);
+                            $itemHargaSatuan = $item['harga_satuan'] ?? '';
+                            $itemSubtotal = is_numeric($itemHargaSatuan) ? $itemKuantiti * (float) $itemHargaSatuan : 0;
+                        @endphp
+                        <div class="service-item-row rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs" data-item-index="{{ $index }}">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                                <div class="sm:col-span-3">
+                                    <label class="mb-1 block text-xs font-medium text-slate-600">Layanan <span class="text-rose-500">*</span></label>
+                                    <select name="items[{{ $index }}][kategori_layanan]" required
+                                            class="item-kategori w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                        <option value="" disabled @selected($itemKategori === '')>Pilih...</option>
+                                        @foreach ($serviceOptions as $serviceOption)
+                                            <option value="{{ $serviceOption }}" @selected($itemKategori === $serviceOption)>{{ $serviceOption }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="mb-1 block text-xs font-medium text-slate-600">Kecepatan <span class="text-rose-500">*</span></label>
+                                    <input type="text" name="items[{{ $index }}][kecepatan]" list="kecepatan-suggestions"
+                                           value="{{ $itemKecepatan }}" required maxlength="50" placeholder="15 Mbps"
+                                           class="item-kecepatan w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="mb-1 block text-xs font-medium text-slate-600">Kuantiti <span class="text-rose-500">*</span></label>
+                                    <input type="number" name="items[{{ $index }}][kuantiti]"
+                                           value="{{ $itemKuantiti }}" required min="1" step="1"
+                                           class="item-kuantiti w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="mb-1 block text-xs font-medium text-slate-600">Harga Satuan <span class="text-rose-500">*</span></label>
+                                    <input type="number" name="items[{{ $index }}][harga_satuan]"
+                                           value="{{ $itemHargaSatuan !== '' ? (float) $itemHargaSatuan : '' }}" required min="0" step="0.01" placeholder="200000"
+                                           class="item-harga w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                </div>
+                                <div class="flex items-end justify-between sm:col-span-1 sm:justify-end">
+                                    <button type="button" class="remove-service-item-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white" title="Hapus baris">
+                                        &times;
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-500">
+                                <span class="item-summary-label">{{ trim($itemKategori.' '.$itemKecepatan) ?: 'Layanan baru' }}</span>
+                                <span class="item-subtotal font-semibold text-slate-700">Rp {{ number_format((float) $itemSubtotal, 0, ',', '.') }}</span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                @error('items')
+                    <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
+                @enderror
+                @error('items.*')
+                    <p class="mt-2 text-xs font-medium text-rose-600">Periksa kembali input layanan, kecepatan, kuantiti, atau harga satuan.</p>
+                @enderror
+            </div>
+
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div class="sm:col-span-2">
-                    <label for="kode_layanan" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Layanan / Paket <span class="text-rose-500">*</span>
+                <div>
+                    <label for="harga_sat" class="mb-1.5 block text-sm font-medium text-slate-700">
+                        Harga Set <span class="text-xs font-normal text-slate-400">(Sub Total Layanan)</span> <span class="text-rose-500">*</span>
                     </label>
-                    <select id="kode_layanan" name="kode_layanan" required
-                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('kode_layanan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                        <option value="" disabled @selected(old('kode_layanan', $user?->kode_layanan) === null)>Pilih paket layanan...</option>
-                        @foreach ($layanan->groupBy('kategori_produk') as $kategori => $items)
-                            <optgroup label="{{ $kategori }}">
-                                @foreach ($items as $paket)
-                                    <option value="{{ $paket->kode_layanan }}"
-                                            data-nama="{{ $paket->nama_layanan }}"
-                                            data-kategori="{{ $paket->kategori_produk }}"
-                                            data-harga-total="{{ (float) $paket->harga_total }}"
-                                            data-dpp="{{ (float) $paket->dpp }}"
-                                            data-ppn="{{ (float) $paket->ppn }}"
-                                            @selected(old('kode_layanan', $user?->kode_layanan) === $paket->kode_layanan)>
-                                        {{ $paket->nama_layanan }} &mdash; Rp {{ number_format((float) $paket->harga_total, 0, ',', '.') }}
-                                    </option>
-                                @endforeach
-                            </optgroup>
-                        @endforeach
-                    </select>
-                    @error('kode_layanan')
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
+                        <input type="number" id="harga_sat" name="harga_sat" value="{{ old('harga_sat', $user?->harga_sat !== null ? (float) $user->harga_sat : '') }}" required min="0" step="0.01" readonly
+                               placeholder="Otomatis dari total daftar layanan"
+                               class="w-full rounded-xl border bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('harga_sat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                    </div>
+                    @error('harga_sat')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <div class="sm:col-span-2">
-                    <div id="info-harga-card" class="hidden rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-4">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                            <div>
-                                <p class="text-xs font-semibold uppercase tracking-wide text-indigo-500">Paket Dipilih</p>
-                                <p id="info-nama" class="mt-0.5 text-sm font-semibold text-slate-900"></p>
-                                <p id="info-kategori" class="text-xs text-slate-500"></p>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-xs text-slate-500">Harga Total</p>
-                                <p id="info-harga" class="text-lg font-bold text-indigo-700"></p>
-                            </div>
-                        </div>
-                        <dl class="mt-3 grid grid-cols-2 gap-3 border-t border-indigo-100 pt-3 text-sm">
-                            <div>
-                                <dt class="text-xs text-slate-500">DPP</dt>
-                                <dd id="info-dpp" class="font-semibold text-slate-800"></dd>
-                            </div>
-                            <div>
-                                <dt class="text-xs text-slate-500">PPN</dt>
-                                <dd id="info-ppn" class="font-semibold text-slate-800"></dd>
-                            </div>
-                        </dl>
+                <div>
+                    <label for="ppn" class="mb-1.5 block text-sm font-medium text-slate-700">
+                        PPN <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
+                        <input type="number" id="ppn" name="ppn" value="{{ old('ppn', $user?->ppn !== null ? (float) $user->ppn : '') }}" required min="0" step="0.01"
+                               placeholder="Contoh: 22000"
+                               class="w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('ppn') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
                     </div>
-                    <div id="info-harga-empty" class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-500">
-                        Pilih paket layanan untuk melihat rincian harga standar (Harga Total, DPP, dan PPN).
+                    @error('ppn')
+                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="nilai" class="mb-1.5 block text-sm font-medium text-slate-700">
+                        Nilai <span class="text-xs font-normal text-slate-400">(Harga Final = Harga Set + PPN)</span> <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
+                        <input type="number" id="nilai" name="nilai" value="{{ old('nilai', $user?->nilai !== null ? (float) $user->nilai : '') }}" required min="0" step="0.01"
+                               placeholder="Otomatis dari Harga Set + PPN"
+                               class="w-full rounded-xl border bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 @error('nilai') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
                     </div>
+                    <p class="mt-1.5 text-xs text-slate-500">Terhitung otomatis dari Harga Set + PPN dan membentuk Terbilang.</p>
+                    @error('nilai')
+                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div>
@@ -191,21 +304,6 @@
                            placeholder="INV/2026/12/0001"
                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 font-mono text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('no_tagihan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
                     @error('no_tagihan')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="harga_khusus" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Harga Khusus (Rp) <span class="text-xs font-normal text-slate-400">(opsional)</span>
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
-                        <input type="number" id="harga_khusus" name="harga_khusus" value="{{ old('harga_khusus', $user?->harga_khusus) }}" min="0" step="1"
-                               placeholder="Kosongkan untuk harga standar"
-                               class="w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('harga_khusus') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    </div>
-                    @error('harga_khusus')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
@@ -237,51 +335,9 @@
                         Deskripsi Layanan <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" id="deskripsi_layanan" name="deskripsi_layanan" value="{{ old('deskripsi_layanan', $user?->deskripsi_layanan) }}" required maxlength="255"
-                           placeholder="Terisi otomatis dari paket layanan"
+                           placeholder="Terisi otomatis dari Layanan + Kecepatan"
                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('deskripsi_layanan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
                     @error('deskripsi_layanan')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="nilai" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Nilai <span class="text-xs font-normal text-slate-400">(DPP)</span> <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
-                        <input type="number" id="nilai" name="nilai" value="{{ old('nilai', $user?->nilai) }}" required min="0" step="0.01"
-                               class="w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('nilai') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    </div>
-                    @error('nilai')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="ppn" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        PPN <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
-                        <input type="number" id="ppn" name="ppn" value="{{ old('ppn', $user?->ppn) }}" required min="0" step="0.01"
-                               class="w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('ppn') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    </div>
-                    @error('ppn')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="harga_sat" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Harga Sat <span class="text-xs font-normal text-slate-400">(Total)</span> <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
-                        <input type="number" id="harga_sat" name="harga_sat" value="{{ old('harga_sat', $user?->harga_sat) }}" required min="0" step="0.01"
-                               class="w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('harga_sat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    </div>
-                    @error('harga_sat')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
@@ -291,9 +347,9 @@
                         Terbilang
                     </label>
                     <input type="text" id="terbilang" name="terbilang" value="{{ old('terbilang', $user?->terbilang) }}" maxlength="255"
-                           placeholder="Terisi otomatis dari Harga Sat"
+                           placeholder="Terisi otomatis dari Nilai (Harga Final)"
                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                    <p class="mt-1.5 text-xs text-slate-500">Terbilang dibuat otomatis dari Harga Sat dan tetap dapat disesuaikan.</p>
+                    <p class="mt-1.5 text-xs text-slate-500">Terbilang dibuat otomatis dari Nilai (Harga Final) dan tetap dapat disesuaikan.</p>
                     @error('terbilang')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
@@ -309,19 +365,19 @@
                 <p class="mt-1 text-xs text-slate-500">Perkiraan harga yang akan ditagihkan setiap bulan.</p>
 
                 <div class="mt-4 rounded-xl bg-slate-50 p-4">
-                    <p class="text-xs uppercase tracking-wide text-slate-500">Harga Berlaku</p>
+                    <p class="text-xs uppercase tracking-wide text-slate-500">Nilai (Harga Final)</p>
                     <p id="harga-berlaku" class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Rp 0</p>
-                    <p id="harga-berlaku-label" class="mt-1 text-xs text-slate-500">Belum ada paket dipilih</p>
+                    <p id="harga-berlaku-label" class="mt-1 text-xs text-slate-500">Belum ada layanan dipilih</p>
                 </div>
 
                 <div class="mt-4 space-y-2 text-xs text-slate-500">
                     <p class="flex items-start gap-2">
                         <span class="mt-0.5 text-indigo-500">&#8226;</span>
-                        Nilai, PPN, dan Harga Sat terisi otomatis saat paket dipilih, namun tetap bisa diubah.
+                        Pilih layanan dan ketik kecepatan secara manual.
                     </p>
                     <p class="flex items-start gap-2">
                         <span class="mt-0.5 text-indigo-500">&#8226;</span>
-                        Harga khusus akan menggantikan harga standar paket jika diisi.
+                        Masukkan Harga Set dan PPN secara manual; Nilai (Harga Final) dan Terbilang dihitung otomatis.
                     </p>
                 </div>
             </div>
@@ -344,41 +400,74 @@
 </form>
 
 @push('scripts')
+    <template id="service-item-template">
+        <div class="service-item-row rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs" data-item-index="__INDEX__">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div class="sm:col-span-3">
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Layanan <span class="text-rose-500">*</span></label>
+                    <select name="items[__INDEX__][kategori_layanan]" required
+                            class="item-kategori w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                        <option value="" disabled selected>Pilih...</option>
+                        @foreach ($serviceOptions as $serviceOption)
+                            <option value="{{ $serviceOption }}">{{ $serviceOption }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Kecepatan <span class="text-rose-500">*</span></label>
+                    <input type="text" name="items[__INDEX__][kecepatan]" list="kecepatan-suggestions"
+                           required maxlength="50" placeholder="15 Mbps"
+                           class="item-kecepatan w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Kuantiti <span class="text-rose-500">*</span></label>
+                    <input type="number" name="items[__INDEX__][kuantiti]" value="1" required min="1" step="1"
+                           class="item-kuantiti w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Harga Satuan <span class="text-rose-500">*</span></label>
+                    <input type="number" name="items[__INDEX__][harga_satuan]" required min="0" step="0.01" placeholder="200000"
+                           class="item-harga w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                </div>
+                <div class="flex items-end justify-between sm:col-span-1 sm:justify-end">
+                    <button type="button" class="remove-service-item-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white" title="Hapus baris">
+                        &times;
+                    </button>
+                </div>
+            </div>
+            <div class="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-500">
+                <span class="item-summary-label">Layanan baru</span>
+                <span class="item-subtotal font-semibold text-slate-700">Rp 0</span>
+            </div>
+        </div>
+    </template>
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const select = document.getElementById('kode_layanan');
-            const hargaInput = document.getElementById('harga_khusus');
+            const areaSelect = document.getElementById('proyeksi_area');
+            const alamatManualWrapper = document.getElementById('alamat-manual-wrapper');
+            const alamatInput = document.getElementById('alamat');
+            const blokWrapper = document.getElementById('blok-field-wrapper');
+            const blokInput = document.getElementById('blok');
+            const itemsContainer = document.getElementById('service-items-container');
+            const addItemBtn = document.getElementById('add-service-item-btn');
+            const itemTemplate = document.getElementById('service-item-template');
             const deskripsiInput = document.getElementById('deskripsi_layanan');
             const nilaiInput = document.getElementById('nilai');
             const ppnInput = document.getElementById('ppn');
             const hargaSatInput = document.getElementById('harga_sat');
             const terbilangInput = document.getElementById('terbilang');
 
-            const card = document.getElementById('info-harga-card');
-            const empty = document.getElementById('info-harga-empty');
-            const fields = {
-                nama: document.getElementById('info-nama'),
-                kategori: document.getElementById('info-kategori'),
-                harga: document.getElementById('info-harga'),
-                dpp: document.getElementById('info-dpp'),
-                ppn: document.getElementById('info-ppn'),
-            };
             const berlaku = document.getElementById('harga-berlaku');
             const berlakuLabel = document.getElementById('harga-berlaku-label');
+
+            let nextItemIndex = itemsContainer ? itemsContainer.querySelectorAll('.service-item-row').length : 0;
 
             const rupiah = (value) => new Intl.NumberFormat('id-ID', {
                 style: 'currency',
                 currency: 'IDR',
                 maximumFractionDigits: 0,
             }).format(Number(value) || 0);
-
-            const selectedOption = () => {
-                if (!select || !select.value) {
-                    return null;
-                }
-
-                return select.options[select.selectedIndex] || null;
-            };
 
             function angkaKeKata(nilai) {
                 let angka = Math.floor(Math.abs(Number(nilai) || 0));
@@ -407,78 +496,216 @@
             }
 
             function updateTerbilang() {
-                if (!terbilangInput) {
+                if (!terbilangInput || !nilaiInput) {
                     return;
                 }
 
-                const nilai = Number(hargaSatInput.value || 0);
+                const nilai = Number(nilaiInput.value || 0);
                 terbilangInput.value = angkaKeKata(nilai);
             }
 
-            function updateEffectivePrice() {
-                const option = selectedOption();
-                const standard = option ? Number(option.dataset.hargaTotal) : 0;
-                const customRaw = hargaInput ? hargaInput.value.trim() : '';
-                const hasCustom = customRaw !== '' && !Number.isNaN(Number(customRaw));
-
-                berlaku.textContent = rupiah(hasCustom ? Number(customRaw) : standard);
-
-                if (!option) {
-                    berlakuLabel.textContent = 'Belum ada paket dipilih';
-                } else if (hasCustom) {
-                    berlakuLabel.textContent = 'Menggunakan harga khusus';
-                } else {
-                    berlakuLabel.textContent = 'Mengikuti harga standar paket';
+            function formatKecepatan(raw) {
+                const trimmed = (raw || '').trim();
+                if (trimmed === '') {
+                    return '';
                 }
+                if (/^\d+(?:[.,]\d+)?$/.test(trimmed)) {
+                    return trimmed + ' Mbps';
+                }
+                return trimmed;
             }
 
-            function updatePackageInfo(applyDefaults) {
-                const option = selectedOption();
-
-                if (!option) {
-                    card.classList.add('hidden');
-                    empty.classList.remove('hidden');
-                    updateEffectivePrice();
+            function syncItemsAndTotals() {
+                if (!itemsContainer) {
                     return;
                 }
 
-                fields.nama.textContent = option.dataset.nama || '-';
-                fields.kategori.textContent = option.dataset.kategori || '-';
-                fields.harga.textContent = rupiah(option.dataset.hargaTotal);
-                fields.dpp.textContent = rupiah(option.dataset.dpp);
-                fields.ppn.textContent = rupiah(option.dataset.ppn);
+                const rows = Array.from(itemsContainer.querySelectorAll('.service-item-row'));
+                let subtotal = 0;
+                let hasAnyHarga = false;
+                const labels = [];
 
-                card.classList.remove('hidden');
-                empty.classList.add('hidden');
+                rows.forEach((row) => {
+                    const kategoriEl = row.querySelector('.item-kategori');
+                    const speedEl = row.querySelector('.item-kecepatan');
+                    const qtyEl = row.querySelector('.item-kuantiti');
+                    const hargaEl = row.querySelector('.item-harga');
+                    const summaryEl = row.querySelector('.item-summary-label');
+                    const subtotalEl = row.querySelector('.item-subtotal');
+                    const removeBtn = row.querySelector('.remove-service-item-btn');
 
-                if (applyDefaults) {
-                    deskripsiInput.value = option.dataset.nama || '';
-                    nilaiInput.value = Math.round(Number(option.dataset.dpp) || 0);
-                    ppnInput.value = Math.round(Number(option.dataset.ppn) || 0);
-                    hargaSatInput.value = Math.round(Number(option.dataset.hargaTotal) || 0);
-                    updateTerbilang();
+                    if (removeBtn) {
+                        removeBtn.disabled = rows.length <= 1;
+                        removeBtn.classList.toggle('opacity-40', rows.length <= 1);
+                        removeBtn.classList.toggle('cursor-not-allowed', rows.length <= 1);
+                    }
+
+                    const kategori = kategoriEl ? kategoriEl.value : '';
+                    const speed = formatKecepatan(speedEl ? speedEl.value : '');
+                    const qty = Math.max(1, parseInt(qtyEl ? qtyEl.value : '1', 10) || 1);
+                    const hargaRaw = hargaEl ? hargaEl.value.trim() : '';
+                    const harga = hargaRaw !== '' && !Number.isNaN(Number(hargaRaw)) ? Math.max(0, Number(hargaRaw)) : 0;
+
+                    if (hargaRaw !== '') {
+                        hasAnyHarga = true;
+                    }
+
+                    const rowTotal = Math.round(qty * harga * 100) / 100;
+                    subtotal += rowTotal;
+
+                    const baseLabel = [kategori, speed].filter(Boolean).join(' ');
+                    const displayLabel = baseLabel !== ''
+                        ? (qty > 1 ? `${baseLabel} (${qty}x)` : baseLabel)
+                        : 'Layanan baru';
+
+                    if (baseLabel !== '') {
+                        labels.push(displayLabel);
+                    }
+
+                    if (summaryEl) {
+                        summaryEl.textContent = displayLabel;
+                    }
+                    if (subtotalEl) {
+                        subtotalEl.textContent = rupiah(rowTotal);
+                    }
+                });
+
+                const summaryText = labels.join(', ');
+
+                if (deskripsiInput && summaryText !== '') {
+                    deskripsiInput.value = summaryText;
                 }
 
-                updateEffectivePrice();
+                if (hargaSatInput) {
+                    hargaSatInput.value = hasAnyHarga ? Math.round(subtotal * 100) / 100 : '';
+                }
+
+                syncNilaiDariHargaSetDanPpn(summaryText);
             }
 
-            if (select) {
-                select.addEventListener('change', function () {
-                    updatePackageInfo(true);
+            function syncNilaiDariHargaSetDanPpn(customLabel) {
+                if (!hargaSatInput || !ppnInput || !nilaiInput) {
+                    return;
+                }
+
+                const hargaRaw = hargaSatInput.value.trim();
+                const ppnRaw = ppnInput.value.trim();
+
+                if (hargaRaw === '' && ppnRaw === '') {
+                    nilaiInput.value = '';
+                    if (terbilangInput) terbilangInput.value = '';
+                } else {
+                    const hargaSet = Number(hargaRaw || 0);
+                    const ppn = Number(ppnRaw || 0);
+
+                    if (!Number.isNaN(hargaSet) && !Number.isNaN(ppn)) {
+                        nilaiInput.value = Math.round((hargaSet + ppn) * 100) / 100;
+                        updateTerbilang();
+                    }
+                }
+
+                const totalRaw = nilaiInput.value.trim();
+                const total = totalRaw !== '' && !Number.isNaN(Number(totalRaw)) ? Number(totalRaw) : 0;
+
+                if (berlaku) {
+                    berlaku.textContent = rupiah(total);
+                }
+
+                if (berlakuLabel) {
+                    const labelText = typeof customLabel === 'string' && customLabel !== ''
+                        ? customLabel
+                        : (deskripsiInput && deskripsiInput.value.trim() !== '' ? deskripsiInput.value.trim() : 'Belum ada layanan dipilih');
+                    berlakuLabel.textContent = labelText;
+                }
+            }
+
+            const areaDefaultService = {
+                Cijambe: 'UrbanLite',
+                Celeste: 'Celeste-Net',
+            };
+
+            function applyAreaRules(isUserChange) {
+                if (!areaSelect) {
+                    return;
+                }
+
+                const area = areaSelect.value;
+                const isRetail = area === 'Retail';
+                const requiresBlok = area === 'Cijambe' || area === 'Celeste';
+
+                if (blokWrapper && blokInput) {
+                    blokWrapper.classList.toggle('hidden', isRetail);
+                    blokInput.required = requiresBlok;
+                    blokInput.disabled = isRetail;
+                }
+
+                if (alamatManualWrapper && alamatInput) {
+                    alamatManualWrapper.classList.toggle('hidden', !isRetail);
+                    alamatInput.required = isRetail;
+                    alamatInput.disabled = !isRetail;
+                }
+
+                const defaultService = areaDefaultService[area] || null;
+                const firstKategori = itemsContainer ? itemsContainer.querySelector('.service-item-row .item-kategori') : null;
+                if (firstKategori && defaultService && (isUserChange || firstKategori.value === '')) {
+                    firstKategori.value = defaultService;
+                }
+
+                syncItemsAndTotals();
+            }
+
+            if (addItemBtn && itemsContainer && itemTemplate) {
+                addItemBtn.addEventListener('click', function () {
+                    const html = itemTemplate.innerHTML.replace(/__INDEX__/g, String(nextItemIndex++));
+                    itemsContainer.insertAdjacentHTML('beforeend', html);
+                    syncItemsAndTotals();
+                });
+
+                itemsContainer.addEventListener('click', function (event) {
+                    const removeBtn = event.target.closest('.remove-service-item-btn');
+                    if (!removeBtn) {
+                        return;
+                    }
+
+                    const rows = itemsContainer.querySelectorAll('.service-item-row');
+                    if (rows.length <= 1) {
+                        return;
+                    }
+
+                    removeBtn.closest('.service-item-row')?.remove();
+                    syncItemsAndTotals();
+                });
+
+                itemsContainer.addEventListener('input', syncItemsAndTotals);
+                itemsContainer.addEventListener('change', syncItemsAndTotals);
+            }
+
+            if (areaSelect) {
+                areaSelect.addEventListener('change', function () {
+                    applyAreaRules(true);
                 });
             }
 
-            if (hargaInput) {
-                hargaInput.addEventListener('input', updateEffectivePrice);
+            if (ppnInput) {
+                ppnInput.addEventListener('input', function () {
+                    syncNilaiDariHargaSetDanPpn();
+                });
             }
 
-            if (hargaSatInput) {
-                hargaSatInput.addEventListener('input', updateTerbilang);
+            if (nilaiInput) {
+                nilaiInput.addEventListener('input', function () {
+                    updateTerbilang();
+                    const totalRaw = nilaiInput.value.trim();
+                    const total = totalRaw !== '' && !Number.isNaN(Number(totalRaw)) ? Number(totalRaw) : 0;
+                    if (berlaku) {
+                        berlaku.textContent = rupiah(total);
+                    }
+                });
             }
 
-            updatePackageInfo(false);
+            applyAreaRules(false);
 
-            if (terbilangInput && terbilangInput.value.trim() === '' && hargaSatInput && hargaSatInput.value !== '') {
+            if (terbilangInput && terbilangInput.value.trim() === '' && nilaiInput && nilaiInput.value !== '') {
                 updateTerbilang();
             }
         });
