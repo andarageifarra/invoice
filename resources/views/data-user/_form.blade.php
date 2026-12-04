@@ -5,14 +5,20 @@
     @endif
 
     <div class="space-y-6 lg:col-span-2">
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <div class="mb-5 flex items-center gap-2">
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+
+        <p class="text-sm text-slate-700">
+            Tanda <span class="font-bold text-rose-600">*</span> berarti wajib diisi.
+        </p>
+
+        {{-- ================= INFORMASI PELANGGAN ================= --}}
+        <section class="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+            <div class="flex items-center gap-3 border-b border-slate-300 bg-[#EDF2F9] px-5 py-3.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-md bg-[#082567] text-white">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                     </svg>
                 </span>
-                <h2 class="text-base font-semibold text-slate-900">Informasi Pelanggan</h2>
+                <h2 class="text-base font-bold text-[#082567]">Informasi Pelanggan</h2>
             </div>
 
             @php
@@ -22,73 +28,78 @@
                 $alamatRetailValue = old('alamat', $isRetail ? ($user?->alamat === 'Retail' ? '' : $user?->alamat) : '');
             @endphp
 
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6">
                 <div class="sm:col-span-2">
-                    <label for="nama_pelanggan" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Nama <span class="text-rose-500">*</span>
+                    <label for="nama_pelanggan" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        Nama <span class="text-rose-600">*</span>
                     </label>
                     <input type="text" id="nama_pelanggan" name="nama_pelanggan" value="{{ old('nama_pelanggan', $user?->nama_pelanggan) }}" required maxlength="150"
                            placeholder="Contoh: Budi Santoso"
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('nama_pelanggan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                           class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('nama_pelanggan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
                     @error('nama_pelanggan')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label for="proyeksi_area" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Area <span class="text-rose-500">*</span>
+                    <label for="proyeksi_area" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        Area <span class="text-rose-600">*</span>
                     </label>
                     <select id="proyeksi_area" name="proyeksi_area" required
-                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('proyeksi_area') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                            class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('proyeksi_area') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
                         <option value="" disabled @selected($areaTerpilih === null || $areaTerpilih === '')>Pilih area...</option>
                         @foreach (['Cijambe', 'Retail', 'Celeste'] as $areaOption)
                             <option value="{{ $areaOption }}" @selected($areaTerpilih === $areaOption)>{{ $areaOption }}</option>
                         @endforeach
                     </select>
-                    <p id="alamat-help-text" class="mt-1.5 text-xs text-slate-500">
-                        <span class="font-medium">Celeste</span>: wajib blok, layanan Celeste-Net, buat &lt; Tgl 15 &amp; kirim Tgl 15 (WhatsApp) &middot;
-                        <span class="font-medium">Cijambe</span>: wajib blok, layanan UrbanLite, buat Akhir bulan &amp; kirim Tgl 1 (WhatsApp) &middot;
-                        <span class="font-medium">Retail</span>: rumah tanpa blok, bebas pilih layanan, buat &lt; Tgl 25 &amp; kirim Tgl 25 (WhatsApp &amp; Email). Reminder H-3, 2, 1.
-                    </p>
                     @error('proyeksi_area')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
+
+                    <div id="alamat-help-text" class="mt-3 rounded-md border border-slate-300 bg-[#F8F9FA] px-4 py-3 text-xs text-slate-700">
+                        <p class="mb-1.5 font-bold text-[#082567]">Ketentuan tiap area</p>
+                        <ul class="space-y-1.5">
+                            <li><span class="font-bold">Celeste:</span> wajib blok, layanan Celeste-Net, buat &lt; Tgl 15 &amp; kirim Tgl 15 (WhatsApp).</li>
+                            <li><span class="font-bold">Cijambe:</span> wajib blok, layanan UrbanLite, buat Akhir bulan &amp; kirim Tgl 1 (WhatsApp).</li>
+                            <li><span class="font-bold">Retail:</span> rumah tanpa blok, bebas pilih layanan, buat &lt; Tgl 25 &amp; kirim Tgl 25 (WhatsApp &amp; Email).</li>
+                        </ul>
+                        <p class="mt-1.5 text-slate-600">Reminder dikirim H-3, H-2, dan H-1.</p>
+                    </div>
                 </div>
 
                 <div id="alamat-manual-wrapper" class="sm:col-span-2 {{ $isRetail ? '' : 'hidden' }}">
-                    <label for="alamat" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Alamat Lengkap <span class="text-rose-500">*</span>
+                    <label for="alamat" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        Alamat Lengkap <span class="text-rose-600">*</span>
                     </label>
                     <textarea id="alamat" name="alamat" rows="2" maxlength="255"
                               @if ($isRetail) required @else disabled @endif
                               placeholder="Contoh: Jl. Soekarno Hatta No. 123, Kel. Cisaranten, Bandung"
-                              class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('alamat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">{{ $alamatRetailValue }}</textarea>
+                              class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('alamat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">{{ $alamatRetailValue }}</textarea>
                     @error('alamat')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div id="blok-field-wrapper" class="{{ $isRetail ? 'hidden' : '' }}">
-                    <label for="blok" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Blok <span class="text-rose-500">*</span>
+                    <label for="blok" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        Blok <span class="text-rose-600">*</span>
                     </label>
                     <input type="text" id="blok" name="blok" value="{{ old('blok', $user?->blok) }}" @if ($butuhBlok) required @endif @if ($isRetail) disabled @endif maxlength="50"
                            placeholder="Contoh: O-14"
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('blok') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                           class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('blok') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
                     @error('blok')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="id_user" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        ID_PLG <span class="text-slate-400">(ID User)</span> <span class="text-rose-500">*</span>
+                    <label for="id_user" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        ID_PLG <span class="font-normal text-slate-500">(ID User)</span> <span class="text-rose-600">*</span>
                     </label>
                     <input type="text" id="id_user" name="id_user" value="{{ old('id_user', $user?->id_user ?? $suggestedId) }}" required maxlength="50"
                            placeholder="2026/DPI/12/0001"
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 font-mono text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('id_user') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    <p class="mt-1.5 text-xs text-slate-500">
+                           class="w-full rounded-md border bg-white px-3 py-2.5 font-mono text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('id_user') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                    <p class="mt-1.5 text-xs text-slate-600">
                         Format: <span class="font-mono">Tahun/DPI/Bulan/Nomor Urut</span>, contoh <span class="font-mono">{{ $suggestedId }}</span>.
                     </p>
                     @error('id_user')
@@ -97,35 +108,35 @@
                 </div>
 
                 <div>
-                    <label for="no_kontak" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        No Kontak <span class="text-slate-400">(WhatsApp)</span> <span class="text-rose-500">*</span>
+                    <label for="no_kontak" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        No Kontak <span class="font-normal text-slate-500">(WhatsApp)</span> <span class="text-rose-600">*</span>
                     </label>
                     <input type="text" id="no_kontak" name="no_kontak" value="{{ old('no_kontak', $user?->no_kontak) }}" required maxlength="25"
                            placeholder="0812xxxxxxx"
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('no_kontak') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                           class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('no_kontak') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
                     @error('no_kontak')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Email <span class="text-xs font-normal text-slate-400">(opsional)</span>
+                    <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        Email <span class="font-normal text-slate-500">(opsional)</span>
                     </label>
                     <input type="email" id="email" name="email" value="{{ old('email', $user?->email) }}" maxlength="150"
                            placeholder="nama@email.com"
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('email') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                           class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('email') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
                     @error('email')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="status_user" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Status User <span class="text-rose-500">*</span>
+                    <label for="status_user" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                        Status User <span class="text-rose-600">*</span>
                     </label>
                     <select id="status_user" name="status_user" required
-                            class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('status_user') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                            class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('status_user') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
                         <option value="aktif" @selected(old('status_user', $user?->status_user ?? 'aktif') === 'aktif')>Aktif</option>
                         <option value="nonaktif" @selected(old('status_user', $user?->status_user) === 'nonaktif')>Nonaktif</option>
                     </select>
@@ -136,14 +147,15 @@
             </div>
         </section>
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <div class="mb-5 flex items-center gap-2">
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+        {{-- ================= PAKET LAYANAN & TAGIHAN ================= --}}
+        <section class="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+            <div class="flex items-center gap-3 border-b border-slate-300 bg-[#EDF2F9] px-5 py-3.5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-md bg-[#082567] text-white">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2.25 4.5H6.75A2.25 2.25 0 0 1 4.5 18.75V5.25A2.25 2.25 0 0 1 6.75 3h7.5l5.25 5.25v10.5A2.25 2.25 0 0 1 17.25 21Z" />
                     </svg>
                 </span>
-                <h2 class="text-base font-semibold text-slate-900">Paket Layanan &amp; Tagihan</h2>
+                <h2 class="text-base font-bold text-[#082567]">Paket Layanan &amp; Tagihan</h2>
             </div>
 
             @php
@@ -176,222 +188,234 @@
                 @endforeach
             </datalist>
 
-            <div class="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-800">Daftar Layanan &amp; Kuantiti</h3>
-                        <p class="text-xs text-slate-500">Pelanggan dapat memesan lebih dari 1 layanan atau kuantiti lebih dari 1.</p>
-                    </div>
-                    <button type="button" id="add-service-item-btn"
-                            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-                        + Tambah Layanan
-                    </button>
-                </div>
-
-                <div id="service-items-container" class="space-y-3">
-                    @foreach ($initialItems as $index => $item)
-                        @php
-                            $itemKategori = $item['kategori_layanan'] ?? '';
-                            $itemKecepatan = $item['kecepatan'] ?? '';
-                            $itemKuantiti = (int) ($item['kuantiti'] ?? 1);
-                            $itemHargaSatuan = $item['harga_satuan'] ?? '';
-                            $itemSubtotal = is_numeric($itemHargaSatuan) ? $itemKuantiti * (float) $itemHargaSatuan : 0;
-                        @endphp
-                        <div class="service-item-row rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs" data-item-index="{{ $index }}">
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                                <div class="sm:col-span-3">
-                                    <label class="mb-1 block text-xs font-medium text-slate-600">Layanan <span class="text-rose-500">*</span></label>
-                                    <select name="items[{{ $index }}][kategori_layanan]" required
-                                            class="item-kategori w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                                        <option value="" disabled @selected($itemKategori === '')>Pilih...</option>
-                                        @foreach ($serviceOptions as $serviceOption)
-                                            <option value="{{ $serviceOption }}" @selected($itemKategori === $serviceOption)>{{ $serviceOption }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="sm:col-span-3">
-                                    <label class="mb-1 block text-xs font-medium text-slate-600">Kecepatan <span class="text-rose-500">*</span></label>
-                                    <input type="text" name="items[{{ $index }}][kecepatan]" list="kecepatan-suggestions"
-                                           value="{{ $itemKecepatan }}" required maxlength="50" placeholder="15 Mbps"
-                                           class="item-kecepatan w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                                </div>
-                                <div class="sm:col-span-2">
-                                    <label class="mb-1 block text-xs font-medium text-slate-600">Kuantiti <span class="text-rose-500">*</span></label>
-                                    <input type="number" name="items[{{ $index }}][kuantiti]"
-                                           value="{{ $itemKuantiti }}" required min="1" step="1"
-                                           class="item-kuantiti w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                                </div>
-                                <div class="sm:col-span-3">
-                                    <label class="mb-1 block text-xs font-medium text-slate-600">Harga Satuan <span class="text-rose-500">*</span></label>
-                                    <input type="number" name="items[{{ $index }}][harga_satuan]"
-                                           value="{{ $itemHargaSatuan !== '' ? (float) $itemHargaSatuan : '' }}" required min="0" step="0.01" placeholder="200000"
-                                           class="item-harga w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                                </div>
-                                <div class="flex items-end justify-between sm:col-span-1 sm:justify-end">
-                                    <button type="button" class="remove-service-item-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white" title="Hapus baris">
-                                        &times;
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-500">
-                                <span class="item-summary-label">{{ trim($itemKategori.' '.$itemKecepatan) ?: 'Layanan baru' }}</span>
-                                <span class="item-subtotal font-semibold text-slate-700">Rp {{ number_format((float) $itemSubtotal, 0, ',', '.') }}</span>
-                            </div>
+            <div class="p-5 sm:p-6">
+                {{-- Daftar layanan --}}
+                <div class="mb-6 rounded-md border border-slate-300 bg-[#F8F9FA] p-4">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Daftar Layanan &amp; Kuantiti</h3>
+                            <p class="text-xs text-slate-600">Pelanggan dapat memesan lebih dari 1 layanan atau kuantiti lebih dari 1.</p>
                         </div>
-                    @endforeach
-                </div>
-
-                @error('items')
-                    <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
-                @enderror
-                @error('items.*')
-                    <p class="mt-2 text-xs font-medium text-rose-600">Periksa kembali input layanan, kecepatan, kuantiti, atau harga satuan.</p>
-                @enderror
-            </div>
-
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                    <label for="harga_sat" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Harga Set <span class="text-xs font-normal text-slate-400">(Sub Total Layanan)</span> <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
-                        <input type="number" id="harga_sat" name="harga_sat" value="{{ old('harga_sat', $user?->harga_sat !== null ? (float) $user->harga_sat : '') }}" required min="0" step="0.01" readonly
-                               placeholder="Otomatis dari total daftar layanan"
-                               class="w-full rounded-xl border bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('harga_sat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                        <button type="button" id="add-service-item-btn"
+                                class="inline-flex items-center gap-1.5 rounded-md bg-[#082567] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#061C4D] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#082567] focus-visible:ring-offset-2">
+                            + Tambah Layanan
+                        </button>
                     </div>
-                    @error('harga_sat')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
 
-                <div>
-                    <label for="ppn" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        PPN <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
-                        <input type="number" id="ppn" name="ppn" value="{{ old('ppn', $user?->ppn !== null ? (float) $user->ppn : '') }}" required min="0" step="0.01"
-                               placeholder="Contoh: 22000"
-                               class="w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('ppn') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                    <div id="service-items-container" class="space-y-3">
+                        @foreach ($initialItems as $index => $item)
+                            @php
+                                $itemKategori = $item['kategori_layanan'] ?? '';
+                                $itemKecepatan = $item['kecepatan'] ?? '';
+                                $itemKuantiti = (int) ($item['kuantiti'] ?? 1);
+                                $itemHargaSatuan = $item['harga_satuan'] ?? '';
+                                $itemSubtotal = is_numeric($itemHargaSatuan) ? $itemKuantiti * (float) $itemHargaSatuan : 0;
+                            @endphp
+                            <div class="service-item-row rounded-md border border-slate-300 bg-white p-3.5" data-item-index="{{ $index }}">
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                                    <div class="sm:col-span-3">
+                                        <label class="mb-1 block text-xs font-semibold text-slate-700">Layanan <span class="text-rose-600">*</span></label>
+                                        <select name="items[{{ $index }}][kategori_layanan]" required
+                                                class="item-kategori w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
+                                            <option value="" disabled @selected($itemKategori === '')>Pilih...</option>
+                                            @foreach ($serviceOptions as $serviceOption)
+                                                <option value="{{ $serviceOption }}" @selected($itemKategori === $serviceOption)>{{ $serviceOption }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label class="mb-1 block text-xs font-semibold text-slate-700">Kecepatan <span class="text-rose-600">*</span></label>
+                                        <input type="text" name="items[{{ $index }}][kecepatan]" list="kecepatan-suggestions"
+                                               value="{{ $itemKecepatan }}" required maxlength="50" placeholder="15 Mbps"
+                                               class="item-kecepatan w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="mb-1 block text-xs font-semibold text-slate-700">Kuantiti <span class="text-rose-600">*</span></label>
+                                        <input type="number" name="items[{{ $index }}][kuantiti]"
+                                               value="{{ $itemKuantiti }}" required min="1" step="1"
+                                               class="item-kuantiti w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label class="mb-1 block text-xs font-semibold text-slate-700">Harga Satuan <span class="text-rose-600">*</span></label>
+                                        <input type="number" name="items[{{ $index }}][harga_satuan]"
+                                               value="{{ $itemHargaSatuan !== '' ? (float) $itemHargaSatuan : '' }}" required min="0" step="0.01" placeholder="200000"
+                                               class="item-harga w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
+                                    </div>
+                                    <div class="flex items-end justify-between sm:col-span-1 sm:justify-end">
+                                        <button type="button" class="remove-service-item-btn rounded-md border border-rose-300 bg-rose-50 px-2.5 py-2 text-sm font-bold leading-none text-rose-700 transition hover:bg-rose-600 hover:text-white" title="Hapus baris">
+                                            &times;
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-2.5 flex items-center justify-between border-t border-slate-200 pt-2 text-xs text-slate-600">
+                                    <span class="item-summary-label">{{ trim($itemKategori.' '.$itemKecepatan) ?: 'Layanan baru' }}</span>
+                                    <span class="item-subtotal font-bold text-[#082567]">Rp {{ number_format((float) $itemSubtotal, 0, ',', '.') }}</span>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
-                    @error('ppn')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+
+                    @error('items')
+                        <p class="mt-2 text-xs font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
+                    @error('items.*')
+                        <p class="mt-2 text-xs font-medium text-rose-600">Periksa kembali input layanan, kecepatan, kuantiti, atau harga satuan.</p>
                     @enderror
                 </div>
 
-                <div>
-                    <label for="nilai" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Nilai <span class="text-xs font-normal text-slate-400">(Harga Final = Harga Set + PPN)</span> <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-sm text-slate-500">Rp</span>
-                        <input type="number" id="nilai" name="nilai" value="{{ old('nilai', $user?->nilai !== null ? (float) $user->nilai : '') }}" required min="0" step="0.01"
-                               placeholder="Otomatis dari Harga Set + PPN"
-                               class="w-full rounded-xl border bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 @error('nilai') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
+                {{-- Rincian tagihan --}}
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="harga_sat" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            Harga Set <span class="font-normal text-slate-500">(Sub Total Layanan)</span> <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm font-semibold text-slate-600">Rp</span>
+                            <input type="number" id="harga_sat" name="harga_sat" value="{{ old('harga_sat', $user?->harga_sat !== null ? (float) $user->harga_sat : '') }}" required min="0" step="0.01" readonly
+                                   placeholder="Otomatis dari total daftar layanan"
+                                   class="w-full rounded-md border bg-slate-100 py-2.5 pl-10 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('harga_sat') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                        </div>
+                        <p class="mt-1.5 text-xs text-slate-600">Otomatis dari total daftar layanan.</p>
+                        @error('harga_sat')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
-                    <p class="mt-1.5 text-xs text-slate-500">Terhitung otomatis dari Harga Set + PPN dan membentuk Terbilang.</p>
-                    @error('nilai')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
 
-                <div>
-                    <label for="no_tagihan" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        No Tagihan <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="text" id="no_tagihan" name="no_tagihan" value="{{ old('no_tagihan', $user?->no_tagihan ?? $suggestedNoTagihan) }}" required maxlength="50"
-                           placeholder="INV/2026/12/0001"
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 font-mono text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('no_tagihan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    @error('no_tagihan')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                    <div>
+                        <label for="ppn" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            PPN <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm font-semibold text-slate-600">Rp</span>
+                            <input type="number" id="ppn" name="ppn" value="{{ old('ppn', $user?->ppn !== null ? (float) $user->ppn : '') }}" required min="0" step="0.01"
+                                   placeholder="Contoh: 22000"
+                                   class="w-full rounded-md border bg-white py-2.5 pl-10 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('ppn') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                        </div>
+                        <p class="mt-1.5 text-xs text-slate-600">Isi manual.</p>
+                        @error('ppn')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div>
-                    <label for="tgl_tagihan" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Tgl Tagihan <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="date" id="tgl_tagihan" name="tgl_tagihan" value="{{ old('tgl_tagihan', $user?->tgl_tagihan?->format('Y-m-d') ?? $defaultTglTagihan) }}" required
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('tgl_tagihan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    @error('tgl_tagihan')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                    <div>
+                        <label for="nilai" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            Nilai <span class="font-normal text-slate-500">(Harga Final = Harga Set + PPN)</span> <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm font-semibold text-slate-600">Rp</span>
+                            <input type="number" id="nilai" name="nilai" value="{{ old('nilai', $user?->nilai !== null ? (float) $user->nilai : '') }}" required min="0" step="0.01"
+                                   placeholder="Otomatis dari Harga Set + PPN"
+                                   class="w-full rounded-md border bg-[#EDF2F9] py-2.5 pl-10 pr-3 text-sm font-bold text-[#082567] focus:bg-white focus:outline-none focus:ring-2 @error('nilai') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                        </div>
+                        <p class="mt-1.5 text-xs text-slate-600">Otomatis dari Harga Set + PPN dan membentuk Terbilang.</p>
+                        @error('nilai')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div>
-                    <label for="tgl_jatuh_tempo" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Tgl Jatuh Tempo <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="date" id="tgl_jatuh_tempo" name="tgl_jatuh_tempo" value="{{ old('tgl_jatuh_tempo', $user?->tgl_jatuh_tempo?->format('Y-m-d') ?? $defaultJatuhTempo) }}" required
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('tgl_jatuh_tempo') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    @error('tgl_jatuh_tempo')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                    <div>
+                        <label for="no_tagihan" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            No Tagihan <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="text" id="no_tagihan" name="no_tagihan" value="{{ old('no_tagihan', $user?->no_tagihan ?? $suggestedNoTagihan) }}" required maxlength="50"
+                               placeholder="INV/2026/12/0001"
+                               class="w-full rounded-md border bg-white px-3 py-2.5 font-mono text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('no_tagihan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                        @error('no_tagihan')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div class="sm:col-span-2">
-                    <label for="deskripsi_layanan" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Deskripsi Layanan <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="text" id="deskripsi_layanan" name="deskripsi_layanan" value="{{ old('deskripsi_layanan', $user?->deskripsi_layanan) }}" required maxlength="255"
-                           placeholder="Terisi otomatis dari Layanan + Kecepatan"
-                           class="w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('deskripsi_layanan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 focus:border-indigo-500 focus:ring-indigo-200 @enderror">
-                    @error('deskripsi_layanan')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
-                </div>
+                    <div>
+                        <label for="tgl_tagihan" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            Tgl Tagihan <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="date" id="tgl_tagihan" name="tgl_tagihan" value="{{ old('tgl_tagihan', $user?->tgl_tagihan?->format('Y-m-d') ?? $defaultTglTagihan) }}" required
+                               class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('tgl_tagihan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                        @error('tgl_tagihan')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div class="sm:col-span-2">
-                    <label for="terbilang" class="mb-1.5 block text-sm font-medium text-slate-700">
-                        Terbilang
-                    </label>
-                    <input type="text" id="terbilang" name="terbilang" value="{{ old('terbilang', $user?->terbilang) }}" maxlength="255"
-                           placeholder="Terisi otomatis dari Nilai (Harga Final)"
-                           class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                    <p class="mt-1.5 text-xs text-slate-500">Terbilang dibuat otomatis dari Nilai (Harga Final) dan tetap dapat disesuaikan.</p>
-                    @error('terbilang')
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
-                    @enderror
+                    <div>
+                        <label for="tgl_jatuh_tempo" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            Tgl Jatuh Tempo <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="date" id="tgl_jatuh_tempo" name="tgl_jatuh_tempo" value="{{ old('tgl_jatuh_tempo', $user?->tgl_jatuh_tempo?->format('Y-m-d') ?? $defaultJatuhTempo) }}" required
+                               class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 @error('tgl_jatuh_tempo') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                        @error('tgl_jatuh_tempo')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="deskripsi_layanan" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            Deskripsi Layanan <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="text" id="deskripsi_layanan" name="deskripsi_layanan" value="{{ old('deskripsi_layanan', $user?->deskripsi_layanan) }}" required maxlength="255"
+                               placeholder="Terisi otomatis dari Layanan + Kecepatan"
+                               class="w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 @error('deskripsi_layanan') border-rose-400 focus:border-rose-500 focus:ring-rose-200 @else border-slate-300 hover:border-[#6082B6] focus:border-[#082567] focus:ring-[#6082B6]/40 @enderror">
+                        @error('deskripsi_layanan')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="terbilang" class="mb-1.5 block text-sm font-semibold text-slate-800">
+                            Terbilang
+                        </label>
+                        <input type="text" id="terbilang" name="terbilang" value="{{ old('terbilang', $user?->terbilang) }}" maxlength="255"
+                               placeholder="Terisi otomatis dari Nilai (Harga Final)"
+                               class="w-full rounded-md border border-slate-300 bg-[#F8F9FA] px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-[#6082B6] focus:border-[#082567] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
+                        <p class="mt-1.5 text-xs text-slate-600">Dibuat otomatis dari Nilai (Harga Final) dan tetap dapat disesuaikan.</p>
+                        @error('terbilang')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
             </div>
         </section>
     </div>
 
+    {{-- ================= SIDEBAR ================= --}}
     <aside class="lg:col-span-1">
-        <div class="sticky top-24 space-y-4">
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 class="text-sm font-semibold text-slate-900">Ringkasan Tagihan</h3>
-                <p class="mt-1 text-xs text-slate-500">Perkiraan harga yang akan ditagihkan setiap bulan.</p>
-
-                <div class="mt-4 rounded-xl bg-slate-50 p-4">
-                    <p class="text-xs uppercase tracking-wide text-slate-500">Nilai (Harga Final)</p>
-                    <p id="harga-berlaku" class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Rp 0</p>
-                    <p id="harga-berlaku-label" class="mt-1 text-xs text-slate-500">Belum ada layanan dipilih</p>
+        <div class="sticky top-28 space-y-4">
+            <div class="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+                <div class="border-b border-slate-300 bg-[#EDF2F9] px-5 py-3.5">
+                    <h3 class="text-base font-bold text-[#082567]">Ringkasan Tagihan</h3>
                 </div>
 
-                <div class="mt-4 space-y-2 text-xs text-slate-500">
-                    <p class="flex items-start gap-2">
-                        <span class="mt-0.5 text-indigo-500">&#8226;</span>
-                        Pilih layanan dan ketik kecepatan secara manual.
-                    </p>
-                    <p class="flex items-start gap-2">
-                        <span class="mt-0.5 text-indigo-500">&#8226;</span>
-                        Masukkan Harga Set dan PPN secara manual; Nilai (Harga Final) dan Terbilang dihitung otomatis.
-                    </p>
+                <div class="p-5">
+                    <p class="text-xs text-slate-600">Perkiraan harga yang akan ditagihkan setiap bulan.</p>
+
+                    <div class="mt-4 rounded-md border border-slate-300 border-l-4 border-l-[#082567] bg-[#F8F9FA] p-4">
+                        <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Nilai (Harga Final)</p>
+                        <p id="harga-berlaku" class="mt-1 text-2xl font-bold tracking-tight text-[#082567]">Rp 0</p>
+                        <p id="harga-berlaku-label" class="mt-1 text-xs text-slate-600">Belum ada layanan dipilih</p>
+                    </div>
+
+                    <div class="mt-4 space-y-2 text-xs text-slate-700">
+                        <p class="flex items-start gap-2">
+                            <span class="mt-0.5 text-[#082567]">&#8226;</span>
+                            Pilih layanan dan ketik kecepatan secara manual.
+                        </p>
+                        <p class="flex items-start gap-2">
+                            <span class="mt-0.5 text-[#082567]">&#8226;</span>
+                            Masukkan Harga Set dan PPN secara manual; Nilai (Harga Final) dan Terbilang dihitung otomatis.
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="rounded-lg border border-slate-300 bg-white p-4 shadow-sm">
                 <button type="submit"
-                        class="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/30 transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                        class="flex w-full items-center justify-center gap-2 rounded-md bg-[#082567] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#061C4D] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#082567] focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                     </svg>
                     {{ $submitLabel }}
                 </button>
                 <a href="{{ $cancelRoute }}"
-                   class="mt-2 flex w-full items-center justify-center rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                   class="mt-2 flex w-full items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-[#EDF2F9] hover:text-[#082567] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#082567] focus-visible:ring-offset-2">
                     Batal
                 </a>
             </div>
@@ -401,12 +425,12 @@
 
 @push('scripts')
     <template id="service-item-template">
-        <div class="service-item-row rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs" data-item-index="__INDEX__">
+        <div class="service-item-row rounded-md border border-slate-300 bg-white p-3.5" data-item-index="__INDEX__">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
                 <div class="sm:col-span-3">
-                    <label class="mb-1 block text-xs font-medium text-slate-600">Layanan <span class="text-rose-500">*</span></label>
+                    <label class="mb-1 block text-xs font-semibold text-slate-700">Layanan <span class="text-rose-600">*</span></label>
                     <select name="items[__INDEX__][kategori_layanan]" required
-                            class="item-kategori w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                            class="item-kategori w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
                         <option value="" disabled selected>Pilih...</option>
                         @foreach ($serviceOptions as $serviceOption)
                             <option value="{{ $serviceOption }}">{{ $serviceOption }}</option>
@@ -414,30 +438,30 @@
                     </select>
                 </div>
                 <div class="sm:col-span-3">
-                    <label class="mb-1 block text-xs font-medium text-slate-600">Kecepatan <span class="text-rose-500">*</span></label>
+                    <label class="mb-1 block text-xs font-semibold text-slate-700">Kecepatan <span class="text-rose-600">*</span></label>
                     <input type="text" name="items[__INDEX__][kecepatan]" list="kecepatan-suggestions"
                            required maxlength="50" placeholder="15 Mbps"
-                           class="item-kecepatan w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                           class="item-kecepatan w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="mb-1 block text-xs font-medium text-slate-600">Kuantiti <span class="text-rose-500">*</span></label>
+                    <label class="mb-1 block text-xs font-semibold text-slate-700">Kuantiti <span class="text-rose-600">*</span></label>
                     <input type="number" name="items[__INDEX__][kuantiti]" value="1" required min="1" step="1"
-                           class="item-kuantiti w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                           class="item-kuantiti w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
                 </div>
                 <div class="sm:col-span-3">
-                    <label class="mb-1 block text-xs font-medium text-slate-600">Harga Satuan <span class="text-rose-500">*</span></label>
+                    <label class="mb-1 block text-xs font-semibold text-slate-700">Harga Satuan <span class="text-rose-600">*</span></label>
                     <input type="number" name="items[__INDEX__][harga_satuan]" required min="0" step="0.01" placeholder="200000"
-                           class="item-harga w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                           class="item-harga w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-[#6082B6] focus:border-[#082567] focus:outline-none focus:ring-2 focus:ring-[#6082B6]/40">
                 </div>
                 <div class="flex items-end justify-between sm:col-span-1 sm:justify-end">
-                    <button type="button" class="remove-service-item-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white" title="Hapus baris">
+                    <button type="button" class="remove-service-item-btn rounded-md border border-rose-300 bg-rose-50 px-2.5 py-2 text-sm font-bold leading-none text-rose-700 transition hover:bg-rose-600 hover:text-white" title="Hapus baris">
                         &times;
                     </button>
                 </div>
             </div>
-            <div class="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-500">
+            <div class="mt-2.5 flex items-center justify-between border-t border-slate-200 pt-2 text-xs text-slate-600">
                 <span class="item-summary-label">Layanan baru</span>
-                <span class="item-subtotal font-semibold text-slate-700">Rp 0</span>
+                <span class="item-subtotal font-bold text-[#082567]">Rp 0</span>
             </div>
         </div>
     </template>
