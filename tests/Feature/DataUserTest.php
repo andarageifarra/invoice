@@ -469,7 +469,7 @@ class DataUserTest extends TestCase
         $sheet = $spreadsheet->getActiveSheet();
 
         $headers = [];
-        for ($col = 1; $col <= 14; $col++) {
+        for ($col = 1; $col <= 15; $col++) {
             $headers[] = $sheet->getCell([$col, 1])->getValue();
         }
 
@@ -483,6 +483,7 @@ class DataUserTest extends TestCase
             'Tgl Tagihan',
             'Periode Tagihan',
             'TGL JT',
+            'Deskripsi',
             'Layanan',
             'Nilai',
             'PPN',
@@ -509,7 +510,8 @@ class DataUserTest extends TestCase
         $this->assertSame('12 Desember 2026', $sheet->getCell('G3')->getValue());
         $this->assertSame('Desember 2026', $sheet->getCell('H3')->getValue());
         $this->assertSame('26 Desember 2026', $sheet->getCell('I3')->getValue());
-        $this->assertSame('UrbanMax 30 Mbps', $sheet->getCell('J3')->getValue());
+        $this->assertSame('NET DECEMBER 2026', $sheet->getCell('J3')->getValue());
+        $this->assertSame('UrbanMax 30 Mbps', $sheet->getCell('K3')->getValue());
 
         $spreadsheet->disconnectWorksheets();
     }
@@ -963,6 +965,7 @@ class DataUserTest extends TestCase
 
     public function test_bulk_generate_invoices_for_cijambe_sets_date_1_and_sequential_numbers_and_bulk_whatsapp_lists_recipients(): void
     {
+        config()->set('services.whatsapp.token', null);
         $cijambe1 = $this->createCustomer([
             'id_user' => '2024/DPI/11/0001',
             'nama_pelanggan' => 'Andi Cijambe',
@@ -1004,6 +1007,18 @@ class DataUserTest extends TestCase
             'no_kontak' => '081200000004',
             'no_tagihan' => '0715/INV-NON/DPI-PM/XI/2026',
         ]);
+
+        $this->get(route('data-user.index'))
+            ->assertOk()
+            ->assertDontSee('Generate Invoice Semua');
+
+        $this->get(route('data-user.index', ['proyeksi_area' => 'Cijambe']))
+            ->assertOk()
+            ->assertSee('Generate Invoice Cijambe');
+
+        $this->post(route('data-user.invoices.bulk-generate'), [
+            'periode' => '2026-12',
+        ])->assertSessionHasErrors('proyeksi_area');
 
         $this->post(route('data-user.invoices.bulk-generate'), [
             'proyeksi_area' => 'Cijambe',

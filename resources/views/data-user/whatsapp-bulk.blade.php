@@ -74,18 +74,22 @@
                     Masih ada <span class="font-bold">{{ $missingInvoiceCount }}</span> pelanggan di {{ $area !== '' ? "Area {$area}" : 'Semua Area' }} yang belum digenerate invoice-nya. Tombol <strong>Kirim Semua via WhatsApp</strong> baru aktif setelah seluruh invoice periode ini dibuat.
                 </p>
             </div>
-            <form method="POST" action="{{ route('data-user.invoices.bulk-generate') }}">
-                @csrf
-                @if ($area !== '')
+            @if ($area !== '')
+                <form method="POST" action="{{ route('data-user.invoices.bulk-generate') }}">
+                    @csrf
                     <input type="hidden" name="proyeksi_area" value="{{ $area }}">
-                @endif
-                <input type="hidden" name="periode" value="{{ $periode }}">
-                <input type="hidden" name="redirect_to" value="whatsapp">
-                <button type="submit"
-                        class="rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700">
-                    Generate {{ $missingInvoiceCount }} Invoice Sekarang
-                </button>
-            </form>
+                    <input type="hidden" name="periode" value="{{ $periode }}">
+                    <input type="hidden" name="redirect_to" value="whatsapp">
+                    <button type="submit"
+                            class="rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700">
+                        Generate {{ $missingInvoiceCount }} Invoice Sekarang
+                    </button>
+                </form>
+            @else
+                <span class="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-800">
+                    Pilih area (Cijambe / Retail / Celeste) di filter atas untuk generate invoice.
+                </span>
+            @endif
         </div>
     @endif
 
