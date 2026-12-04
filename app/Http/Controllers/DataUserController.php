@@ -239,12 +239,14 @@ class DataUserController extends Controller
     public function bulkGenerateInvoices(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'proyeksi_area' => ['nullable', 'in:Cijambe,Retail,Celeste'],
+            'proyeksi_area' => ['required', 'in:Cijambe,Retail,Celeste'],
             'periode' => ['nullable', 'date_format:Y-m'],
             'redirect_to' => ['nullable', 'in:index,whatsapp'],
+        ], [
+            'proyeksi_area.required' => 'Pilih area terlebih dahulu (Cijambe, Retail, atau Celeste) untuk generate invoice.',
         ]);
 
-        $area = $validated['proyeksi_area'] ?? null;
+        $area = $validated['proyeksi_area'];
         $periode = $validated['periode'] ?? now()->format('Y-m');
         $redirectTo = $validated['redirect_to'] ?? 'index';
         [$tahun, $bulan] = array_map('intval', explode('-', $periode));

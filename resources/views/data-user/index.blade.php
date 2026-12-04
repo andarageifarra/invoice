@@ -81,24 +81,24 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <form method="POST" action="{{ route('data-user.invoices.bulk-generate') }}"
-                  class="inline-flex flex-wrap items-center gap-1.5"
-                  onsubmit="return confirm('Generate invoice untuk seluruh pelanggan aktif {{ $activeArea !== '' ? 'Area '.$activeArea : 'Semua Area' }} pada periode ini?');">
-                @csrf
-                @if ($activeArea !== '')
+            @if ($activeArea !== '')
+                <form method="POST" action="{{ route('data-user.invoices.bulk-generate') }}"
+                      class="inline-flex flex-wrap items-center gap-1.5"
+                      onsubmit="return confirm('Generate invoice untuk seluruh pelanggan aktif Area {{ $activeArea }} pada periode ini?');">
+                    @csrf
                     <input type="hidden" name="proyeksi_area" value="{{ $activeArea }}">
-                @endif
-                <input type="month" name="periode" value="{{ now()->format('Y-m') }}" required
-                       aria-label="Periode Generate Invoice"
-                       class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                <button type="submit"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    Generate Invoice {{ $activeArea !== '' ? $activeArea : 'Semua' }}
-                </button>
-            </form>
+                    <input type="month" name="periode" value="{{ now()->format('Y-m') }}" required
+                           aria-label="Periode Generate Invoice"
+                           class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Generate Invoice {{ $activeArea }}
+                    </button>
+                </form>
+            @endif
 
             <a href="{{ route('data-user.whatsapp.bulk', array_filter(['proyeksi_area' => $activeArea !== '' ? $activeArea : null])) }}"
                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700">
