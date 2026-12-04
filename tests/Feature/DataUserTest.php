@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\DataInvoice;
 use App\Models\DataLayanan;
 use App\Models\DataUser;
+use App\Models\User;
 use App\Support\DataUserExcel;
 use Database\Seeders\DataLayananSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
@@ -23,6 +25,7 @@ class DataUserTest extends TestCase
         parent::setUp();
 
         $this->seed(DataLayananSeeder::class);
+        $this->actingAs(User::factory()->create());
     }
 
     protected function tearDown(): void
@@ -68,12 +71,67 @@ class DataUserTest extends TestCase
             ->assertSee('Riwayat Invoice');
     }
 
+    public function test_index_page_supports_area_tabs_and_paging_per_area(): void
+    {
+        for ($i = 1; $i <= 12; $i++) {
+            $this->createCustomer([
+                'id_user' => sprintf('2026/DPI/12/%04d', $i),
+                'nama_pelanggan' => sprintf('Pelanggan Cijambe %02d', $i),
+                'proyeksi_area' => 'Cijambe',
+                'blok' => 'A-'.$i,
+                'alamat' => 'Cijambe',
+                'no_tagihan' => sprintf('07%02d/INV-NON/DPI-PM/XII/2026', $i),
+            ]);
+        }
+
+        $this->createCustomer([
+            'id_user' => '2026/DPI/12/0090',
+            'nama_pelanggan' => 'Pelanggan Retail Satu',
+            'proyeksi_area' => 'Retail',
+            'blok' => null,
+            'alamat' => 'Jl. Asia Afrika No. 1',
+            'no_tagihan' => '0790/INV-NON/DPI-PM/XII/2026',
+        ]);
+
+        $this->createCustomer([
+            'id_user' => '2026/DPI/12/0091',
+            'nama_pelanggan' => 'Pelanggan Celeste Satu',
+            'proyeksi_area' => 'Celeste',
+            'blok' => 'C-01',
+            'alamat' => 'Celeste',
+            'no_tagihan' => '0791/INV-NON/DPI-PM/XII/2026',
+        ]);
+
+        $this->get(route('data-user.index', ['proyeksi_area' => 'Cijambe', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Pelanggan Cijambe 11')
+            ->assertSee('Pelanggan Cijambe 12')
+            ->assertDontSee('Pelanggan Retail Satu')
+            ->assertDontSee('Pelanggan Celeste Satu')
+            ->assertSee('(Area Cijambe)');
+
+        $this->get(route('data-user.index', ['proyeksi_area' => 'Retail']))
+            ->assertOk()
+            ->assertSee('Pelanggan Retail Satu')
+            ->assertDontSee('Pelanggan Cijambe 01')
+            ->assertSee('(Area Retail)');
+
+        $this->get(route('data-user.index', ['proyeksi_area' => 'Celeste']))
+            ->assertOk()
+            ->assertSee('Pelanggan Celeste Satu')
+            ->assertDontSee('Pelanggan Cijambe 01')
+            ->assertSee('(Area Celeste)');
+    }
+
     public function test_create_page_suggests_next_id_and_lists_packages(): void
     {
         $this->get(route('data-user.create'))
             ->assertOk()
             ->assertSee(now()->format('Y').'/DPI/'.now()->format('m').'/0001')
-            ->assertSee('UrbanLite 15 Mbps');
+            ->assertSee('UrbanMax')
+            ->assertSee('Celeste-Net')
+            ->assertSee('UrbanLite')
+            ->assertSee('15 Mbps');
     }
 
     public function test_show_page_displays_customer_detail_and_actions(): void
@@ -84,7 +142,8 @@ class DataUserTest extends TestCase
             ->assertOk()
             ->assertSee('Budi Santoso')
             ->assertSee('Detail Tagihan')
-            ->assertSee('Harga SET')
+            ->assertSee('Nilai (Harga Final)')
+            ->assertSee('Harga Set')
             ->assertSee('Edit Data')
             ->assertSee('Hapus Data')
             ->assertSee('INV/2026/12/0001')
@@ -137,7 +196,166 @@ class DataUserTest extends TestCase
         $this->assertDatabaseHas('data_invoice', [
             'id_user' => $user->id_user,
             'periode' => '2027-01',
+            'no_tagihan' => '0002/INV-NON/DPI-PM/I/2027',
+            'nilai' => 100000,
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+    }
+
+    public function test_store_invoice_avoids_no_tagihan_collision_with_data_user(): void
+    {
+        Carbon::setTestNow('2027-01-10 10:00:00');
+
+        $this->createCustomer([
+            'id_user' => '2027/DPI/01/0001',
             'no_tagihan' => 'INV/2027/01/0001',
+            'tgl_tagihan' => '2027-01-01',
+            'tgl_jatuh_tempo' => '2027-01-15',
+        ]);
+
+        $secondUser = $this->createCustomer([
+            'id_user' => '2026/DPI/12/0002',
+            'no_tagihan' => 'INV/2026/12/0002',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'harga_khusus' => null,
+        ]);
+
+        $this->post(route('data-user.invoices.store', $secondUser->id_user))
+            ->assertRedirect(route('data-user.invoices', $secondUser->id_user));
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_user' => $secondUser->id_user,
+            'periode' => '2027-01',
+            'no_tagihan' => '0003/INV-NON/DPI-PM/I/2027',
+        ]);
+    }
+
+    public function test_client_invoice_numbering_continues_globally_across_months(): void
+    {
+        $user = $this->createCustomer([
+            'id_user' => '2024/DPI/11/0045',
+            'no_tagihan' => '0718/INV-NON/DPI-PM/XI/2026',
+            'tgl_tagihan' => '2026-11-01',
+            'tgl_jatuh_tempo' => '2026-11-15',
+        ]);
+
+        Carbon::setTestNow('2026-12-05 10:00:00');
+        $this->post(route('data-user.invoices.store', $user->id_user))
+            ->assertRedirect(route('data-user.invoices', $user->id_user));
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_user' => $user->id_user,
+            'periode' => '2026-12',
+            'no_tagihan' => '0719/INV-NON/DPI-PM/XII/2026',
+        ]);
+
+        Carbon::setTestNow('2027-01-05 10:00:00');
+        $this->post(route('data-user.invoices.store', $user->id_user))
+            ->assertRedirect(route('data-user.invoices', $user->id_user));
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_user' => $user->id_user,
+            'periode' => '2027-01',
+            'no_tagihan' => '0720/INV-NON/DPI-PM/I/2027',
+        ]);
+    }
+
+    public function test_invoice_history_shows_area_billing_schedule_and_h_minus_3_reminder(): void
+    {
+        Carbon::setTestNow('2026-12-12 10:00:00');
+
+        $user = $this->createCustomer();
+
+        DataInvoice::create([
+            'id_user' => $user->id_user,
+            'periode' => '2026-12',
+            'no_tagihan' => '0718/INV-NON/DPI-PM/XII/2026',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 100000,
+            'ppn' => 9910,
+            'harga_sat' => 90090,
+            'terbilang' => 'seratus ribu rupiah',
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+
+        $this->get(route('data-user.invoices', $user->id_user))
+            ->assertOk()
+            ->assertSee('Akhir bulan')
+            ->assertSee('Tgl 1')
+            ->assertSee('H - 3, 2, 1')
+            ->assertSee('WhatsApp')
+            ->assertSee('Reminder H-3')
+            ->assertSee('Kirim Reminder WA');
+    }
+
+    public function test_nonaktif_customer_cannot_view_new_draft_or_store_invoice(): void
+    {
+        Carbon::setTestNow('2027-01-10 10:00:00');
+
+        $user = $this->createCustomer([
+            'status_user' => 'nonaktif',
+        ]);
+
+        $this->get(route('data-user.invoices', $user->id_user))
+            ->assertOk()
+            ->assertSee('Nonaktif')
+            ->assertDontSee('Buat Invoice Periode Ini');
+
+        $this->post(route('data-user.invoices.store', $user->id_user))
+            ->assertRedirect(route('data-user.invoices', $user->id_user))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseMissing('data_invoice', [
+            'id_user' => $user->id_user,
+            'periode' => '2027-01',
+        ]);
+    }
+
+    public function test_invoice_payment_status_can_be_toggled_and_shows_lunas_on_preview(): void
+    {
+        Carbon::setTestNow('2027-01-10 10:00:00');
+
+        $user = $this->createCustomer();
+        $invoice = DataInvoice::create([
+            'id_user' => $user->id_user,
+            'periode' => '2027-01',
+            'no_tagihan' => 'INV/2027/01/0001',
+            'tgl_tagihan' => '2027-01-01',
+            'tgl_jatuh_tempo' => '2027-01-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 135135,
+            'ppn' => 14865,
+            'harga_sat' => 150000,
+            'terbilang' => 'seratus lima puluh ribu rupiah',
+        ]);
+
+        $this->patch(route('data-user.invoices.payment', [$user->id_user, $invoice->periode]), [
+            'status_pembayaran' => 'lunas',
+            'catatan_pembayaran' => 'Transfer BCA',
+        ])->assertRedirect(route('data-user.invoices', $user->id_user));
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_invoice' => $invoice->id_invoice,
+            'status_pembayaran' => 'lunas',
+            'catatan_pembayaran' => 'Transfer BCA',
+        ]);
+
+        $this->get(route('data-user.invoices.preview', [$user->id_user, $invoice->periode]))
+            ->assertOk()
+            ->assertSee('LUNAS');
+
+        $this->patch(route('data-user.invoices.payment', [$user->id_user, $invoice->periode]), [
+            'status_pembayaran' => 'belum_lunas',
+        ])->assertRedirect(route('data-user.invoices', $user->id_user));
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_invoice' => $invoice->id_invoice,
+            'status_pembayaran' => 'belum_lunas',
+            'tgl_bayar' => null,
+            'catatan_pembayaran' => null,
         ]);
     }
 
@@ -153,10 +371,10 @@ class DataUserTest extends TestCase
             'tgl_tagihan' => '2027-01-01',
             'tgl_jatuh_tempo' => '2027-01-15',
             'deskripsi_layanan' => 'UrbanLite 15 Mbps',
-            'nilai' => 193693.69,
+            'nilai' => 215000,
             'ppn' => 21306.31,
-            'harga_sat' => 215000,
-            'terbilang' => 'seratus lima puluh ribu rupiah',
+            'harga_sat' => 193693.69,
+            'terbilang' => 'dua ratus lima belas ribu rupiah',
         ]);
 
         $preview = $this->get(route('data-user.invoices.preview', [$user->id_user, $invoice->periode]));
@@ -221,6 +439,115 @@ class DataUserTest extends TestCase
         $response->assertHeader('content-disposition');
     }
 
+    public function test_export_excel_has_expected_column_order_and_indonesian_dates(): void
+    {
+        $this->createCustomer([
+            'tgl_tagihan' => '2026-12-12',
+            'tgl_jatuh_tempo' => '2026-12-26',
+        ]);
+
+        $this->createCustomer([
+            'id_user' => '2026/DPI/12/0002',
+            'kode_layanan' => 'UM-30',
+            'proyeksi_area' => 'Retail',
+            'nama_pelanggan' => 'Andi Retail',
+            'blok' => null,
+            'alamat' => 'Jl. Merdeka No. 10, Bandung',
+            'blok_alamat' => 'Jl. Merdeka No. 10, Bandung',
+            'no_tagihan' => 'INV/2026/12/0002',
+            'tgl_tagihan' => '2026-12-12',
+            'tgl_jatuh_tempo' => '2026-12-26',
+            'deskripsi_layanan' => 'UrbanMax 30 Mbps',
+            'nilai' => 225225,
+            'ppn' => 24775,
+            'harga_sat' => 250000,
+            'terbilang' => 'dua ratus lima puluh ribu rupiah',
+            'harga_khusus' => null,
+        ]);
+
+        $spreadsheet = (new DataUserExcel)->export();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $headers = [];
+        for ($col = 1; $col <= 14; $col++) {
+            $headers[] = $sheet->getCell([$col, 1])->getValue();
+        }
+
+        $this->assertSame([
+            'Nama',
+            'Blok',
+            'IDPLG',
+            'Area',
+            'Blok / Alamat',
+            'No_Tagihan',
+            'Tgl Tagihan',
+            'Periode Tagihan',
+            'TGL JT',
+            'Layanan',
+            'Nilai',
+            'PPN',
+            'Harga Set',
+            'Terbilang',
+        ], $headers);
+
+        // Baris 2: Budi Santoso (urutan No_Tagihan INV/2026/12/0001)
+        $this->assertSame('Budi Santoso', $sheet->getCell('A2')->getValue());
+        $this->assertSame('O-14', $sheet->getCell('B2')->getValue());
+        $this->assertSame('Cijambe', $sheet->getCell('D2')->getValue());
+        $this->assertSame('O-14', $sheet->getCell('E2')->getValue());
+        $this->assertSame('INV/2026/12/0001', $sheet->getCell('F2')->getValue());
+        $this->assertSame('12 Desember 2026', $sheet->getCell('G2')->getValue());
+        $this->assertSame('26 Desember 2026', $sheet->getCell('I2')->getValue());
+
+        // Baris 3: Andi Retail (urutan No_Tagihan INV/2026/12/0002)
+        $this->assertSame('Andi Retail', $sheet->getCell('A3')->getValue());
+        $this->assertSame('-', $sheet->getCell('B3')->getValue());
+        $this->assertSame('2026/DPI/12/0002', $sheet->getCell('C3')->getValue());
+        $this->assertSame('Retail', $sheet->getCell('D3')->getValue());
+        $this->assertSame('Jl. Merdeka No. 10, Bandung', $sheet->getCell('E3')->getValue());
+        $this->assertSame('INV/2026/12/0002', $sheet->getCell('F3')->getValue());
+        $this->assertSame('12 Desember 2026', $sheet->getCell('G3')->getValue());
+        $this->assertSame('Desember 2026', $sheet->getCell('H3')->getValue());
+        $this->assertSame('26 Desember 2026', $sheet->getCell('I3')->getValue());
+        $this->assertSame('UrbanMax 30 Mbps', $sheet->getCell('J3')->getValue());
+
+        $spreadsheet->disconnectWorksheets();
+    }
+
+    public function test_export_excel_lists_invoices_ordered_by_no_tagihan_and_filters_by_period(): void
+    {
+        $user1 = $this->createCustomer([
+            'id_user' => '2024/DPI/11/0001',
+            'nama_pelanggan' => 'Zaki',
+            'no_tagihan' => '0694/INV-NON/DPI-PM/XI/2026',
+            'tgl_tagihan' => '2026-11-01',
+            'tgl_jatuh_tempo' => '2026-11-15',
+        ]);
+        DataInvoice::syncFromUser($user1);
+
+        $user2 = $this->createCustomer([
+            'id_user' => '2024/DPI/11/0002',
+            'nama_pelanggan' => 'Adhy',
+            'no_tagihan' => '0695/INV-NON/DPI-PM/XI/2026',
+            'tgl_tagihan' => '2026-11-01',
+            'tgl_jatuh_tempo' => '2026-11-15',
+        ]);
+        DataInvoice::syncFromUser($user2);
+
+        Carbon::setTestNow('2026-12-05 10:00:00');
+        $this->post(route('data-user.invoices.store', $user1->id_user))
+            ->assertRedirect(route('data-user.invoices', $user1->id_user));
+
+        $allSheet = (new DataUserExcel)->export()->getActiveSheet();
+        $this->assertSame('0694/INV-NON/DPI-PM/XI/2026', $allSheet->getCell('F2')->getValue());
+        $this->assertSame('0695/INV-NON/DPI-PM/XI/2026', $allSheet->getCell('F3')->getValue());
+        $this->assertSame('0696/INV-NON/DPI-PM/XII/2026', $allSheet->getCell('F4')->getValue());
+
+        $decemberSheet = (new DataUserExcel)->export('2026-12')->getActiveSheet();
+        $this->assertSame('0696/INV-NON/DPI-PM/XII/2026', $decemberSheet->getCell('F2')->getValue());
+        $this->assertSame(2, $decemberSheet->getHighestDataRow());
+    }
+
     public function test_exported_file_can_be_imported_back(): void
     {
         $user = $this->createCustomer();
@@ -247,6 +574,7 @@ class DataUserTest extends TestCase
         }
 
         $response->assertRedirect(route('data-user.import'));
+        $response->assertSessionHas('success', fn (string $message) => str_contains($message, '1 data diperbarui') && str_contains($message, '0 baris dilewati'));
 
         $this->assertDatabaseCount('data_user', 1);
         $this->assertDatabaseHas('data_user', [
@@ -263,27 +591,29 @@ class DataUserTest extends TestCase
         $file = $this->makeExcelUpload([
             [
                 'id_user' => $existing->id_user,
-                'kode_layanan' => 'UL-20',
+                'kode_layanan' => 'UM-30',
                 'nama_pelanggan' => 'Budi Diimport',
-                'blok' => 'O-99',
-                'alamat' => 'Retail',
+                'proyeksi_area' => 'Retail',
+                'blok' => '',
+                'alamat' => 'Jl. Merdeka No. 10, Bandung',
                 'no_kontak' => '081200000001',
                 'email' => 'budi.import@example.com',
                 'no_tagihan' => $existing->no_tagihan,
                 'tgl_tagihan' => '2026-12-05',
                 'tgl_jatuh_tempo' => '2026-12-19',
-                'deskripsi_layanan' => 'UrbanLite 20 Mbps',
-                'nilai' => 180180,
-                'ppn' => 19820,
-                'harga_sat' => 200000,
+                'deskripsi_layanan' => 'UrbanMax 30 Mbps',
+                'nilai' => 275000,
+                'ppn' => 25000,
+                'harga_sat' => 250000,
                 'terbilang' => '',
                 'harga_khusus' => '',
                 'status_user' => 'aktif',
             ],
             [
                 'id_user' => '2026/DPI/12/0002',
-                'kode_layanan' => 'UL-15',
+                'kode_layanan' => 'CN-100',
                 'nama_pelanggan' => 'Siti Diimport',
+                'proyeksi_area' => 'Celeste',
                 'blok' => 'A-01',
                 'alamat' => 'Celeste',
                 'no_kontak' => '081200000002',
@@ -291,10 +621,10 @@ class DataUserTest extends TestCase
                 'no_tagihan' => 'INV/2026/12/0002',
                 'tgl_tagihan' => '2026-12-06',
                 'tgl_jatuh_tempo' => '2026-12-20',
-                'deskripsi_layanan' => 'UrbanLite 15 Mbps',
-                'nilai' => 135135,
-                'ppn' => 14865,
-                'harga_sat' => 150000,
+                'deskripsi_layanan' => 'Celeste-Net 100 Mbps',
+                'nilai' => 550000,
+                'ppn' => 50000,
+                'harga_sat' => 500000,
                 'terbilang' => '',
                 'harga_khusus' => '',
                 'status_user' => 'aktif',
@@ -314,25 +644,31 @@ class DataUserTest extends TestCase
 
         $this->assertDatabaseHas('data_user', [
             'id_user' => $existing->id_user,
-            'kode_layanan' => 'UL-20',
+            'kode_layanan' => 'UM-30',
             'nama_pelanggan' => 'Budi Diimport',
-            'blok' => 'O-99',
-            'alamat' => 'Retail',
+            'blok' => null,
+            'alamat' => 'Jl. Merdeka No. 10, Bandung',
             'proyeksi_area' => 'Retail',
-            'blok_alamat' => 'O-99 / Retail',
-            'terbilang' => 'dua ratus ribu rupiah',
+            'blok_alamat' => 'Jl. Merdeka No. 10, Bandung',
+            'terbilang' => 'dua ratus tujuh puluh lima ribu rupiah',
         ]);
 
         $this->assertDatabaseHas('data_user', [
             'id_user' => '2026/DPI/12/0002',
-            'kode_layanan' => 'UL-15',
+            'kode_layanan' => 'CN-100',
             'nama_pelanggan' => 'Siti Diimport',
             'blok' => 'A-01',
             'alamat' => 'Celeste',
             'proyeksi_area' => 'Celeste',
             'blok_alamat' => 'A-01 / Celeste',
             'no_tagihan' => 'INV/2026/12/0002',
-            'terbilang' => 'seratus lima puluh ribu rupiah',
+            'terbilang' => 'lima ratus lima puluh ribu rupiah',
+        ]);
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_user' => '2026/DPI/12/0002',
+            'periode' => '2026-12',
+            'no_tagihan' => 'INV/2026/12/0002',
         ]);
     }
 
@@ -356,16 +692,17 @@ class DataUserTest extends TestCase
             'id_user' => $user->id_user,
             'kode_layanan' => 'UL-20',
             'nama_pelanggan' => 'Budi Santoso Diperbarui',
+            'proyeksi_area' => 'Retail',
             'blok' => 'O-15',
-            'alamat' => 'Retail',
+            'alamat' => 'Jl. Asia Afrika No. 99',
             'no_kontak' => '081234567891',
             'email' => 'budi.baru@example.com',
             'no_tagihan' => $user->no_tagihan,
             'tgl_tagihan' => '2026-12-02',
             'tgl_jatuh_tempo' => '2026-12-16',
             'deskripsi_layanan' => 'UrbanLite 20 Mbps',
-            'nilai' => 180180,
-            'ppn' => 19820,
+            'nilai' => 220000,
+            'ppn' => 20000,
             'harga_sat' => 200000,
             'terbilang' => '',
             'harga_khusus' => '',
@@ -378,20 +715,20 @@ class DataUserTest extends TestCase
             'id_user' => $user->id_user,
             'kode_layanan' => 'UL-20',
             'nama_pelanggan' => 'Budi Santoso Diperbarui',
-            'blok' => 'O-15',
-            'alamat' => 'Retail',
+            'blok' => null,
+            'alamat' => 'Jl. Asia Afrika No. 99',
             'proyeksi_area' => 'Retail',
-            'blok_alamat' => 'O-15 / Retail',
+            'blok_alamat' => 'Jl. Asia Afrika No. 99',
             'no_tagihan' => 'INV/2026/12/0001',
             'harga_khusus' => null,
-            'terbilang' => 'dua ratus ribu rupiah',
+            'terbilang' => 'dua ratus dua puluh ribu rupiah',
             'status_user' => 'nonaktif',
         ]);
     }
 
     public function test_store_persists_customer_with_standard_price(): void
     {
-        $layanan = DataLayanan::where('kode_layanan', 'UL-15')->firstOrFail();
+        $layanan = DataLayanan::where('kode_layanan', 'CN-100')->firstOrFail();
 
         $response = $this->post(route('data-user.store'), [
             'id_user' => '2026/DPI/12/0001',
@@ -404,10 +741,10 @@ class DataUserTest extends TestCase
             'no_tagihan' => 'INV/2026/12/0001',
             'tgl_tagihan' => '2026-12-01',
             'tgl_jatuh_tempo' => '2026-12-15',
-            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
-            'nilai' => 135135,
-            'ppn' => 14865,
-            'harga_sat' => 150000,
+            'deskripsi_layanan' => 'Celeste-Net 100 Mbps',
+            'nilai' => 550000,
+            'ppn' => 50000,
+            'harga_sat' => 500000,
             'terbilang' => '',
             'harga_khusus' => '',
             'status_user' => 'aktif',
@@ -417,7 +754,7 @@ class DataUserTest extends TestCase
 
         $this->assertDatabaseHas('data_user', [
             'id_user' => '2026/DPI/12/0001',
-            'kode_layanan' => 'UL-15',
+            'kode_layanan' => 'CN-100',
             'proyeksi_area' => 'Celeste',
             'blok' => 'A-01',
             'alamat' => 'Celeste',
@@ -425,8 +762,484 @@ class DataUserTest extends TestCase
             'email' => 'siti@example.com',
             'no_tagihan' => 'INV/2026/12/0001',
             'harga_khusus' => null,
-            'terbilang' => 'seratus lima puluh ribu rupiah',
+            'terbilang' => 'lima ratus lima puluh ribu rupiah',
             'status_user' => 'aktif',
+        ]);
+
+        $this->assertDatabaseMissing('data_invoice', [
+            'id_user' => '2026/DPI/12/0001',
+            'periode' => '2026-12',
+        ]);
+    }
+
+    public function test_area_rules_enforce_blok_and_allow_flexible_service_selection(): void
+    {
+        $this->post(route('data-user.store'), [
+            'id_user' => '2026/DPI/12/0010',
+            'kategori_layanan' => 'UrbanLite',
+            'kecepatan' => '15 Mbps',
+            'nama_pelanggan' => 'Warga Cijambe',
+            'proyeksi_area' => 'Cijambe',
+            'blok' => '',
+            'no_kontak' => '081200001111',
+            'no_tagihan' => 'INV/2026/12/0010',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'harga_sat' => 150000,
+            'ppn' => 15000,
+            'status_user' => 'aktif',
+        ])->assertSessionHasErrors('blok');
+
+        $this->post(route('data-user.store'), [
+            'id_user' => '2026/DPI/12/0011',
+            'kategori_layanan' => 'UrbanLite',
+            'kecepatan' => '35 Mbps',
+            'nama_pelanggan' => 'Warga Celeste Ubah Layanan',
+            'proyeksi_area' => 'Celeste',
+            'blok' => 'B-09',
+            'no_kontak' => '081200002222',
+            'no_tagihan' => 'INV/2026/12/0011',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'deskripsi_layanan' => 'UrbanLite 35 Mbps',
+            'harga_sat' => 300000,
+            'ppn' => 33000,
+            'status_user' => 'aktif',
+        ])->assertRedirect(route('data-user.index'));
+
+        $this->assertDatabaseHas('data_user', [
+            'id_user' => '2026/DPI/12/0011',
+            'kode_layanan' => null,
+            'kategori_layanan' => 'UrbanLite',
+            'kecepatan' => '35 Mbps',
+            'proyeksi_area' => 'Celeste',
+            'blok' => 'B-09',
+            'harga_sat' => 300000,
+            'ppn' => 33000,
+            'nilai' => 333000,
+            'terbilang' => 'tiga ratus tiga puluh tiga ribu rupiah',
+        ]);
+
+        $this->post(route('data-user.store'), [
+            'id_user' => '2026/DPI/12/0012',
+            'kategori_layanan' => 'UrbanMax',
+            'kecepatan' => '30 Mbps',
+            'nama_pelanggan' => 'Rumah Retail Tanpa Alamat',
+            'proyeksi_area' => 'Retail',
+            'blok' => '',
+            'alamat' => '',
+            'no_kontak' => '081200003333',
+            'no_tagihan' => 'INV/2026/12/0012',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'deskripsi_layanan' => 'UrbanMax 30 Mbps',
+            'harga_sat' => 250000,
+            'ppn' => 25000,
+            'status_user' => 'aktif',
+        ])->assertSessionHasErrors('alamat');
+
+        $this->post(route('data-user.store'), [
+            'id_user' => '2026/DPI/12/0012',
+            'kategori_layanan' => 'UrbanMax',
+            'kecepatan' => '75',
+            'nama_pelanggan' => 'Rumah Retail',
+            'proyeksi_area' => 'Retail',
+            'blok' => '',
+            'alamat' => 'Jl. Buah Batu No. 45, Bandung',
+            'no_kontak' => '081200003333',
+            'no_tagihan' => 'INV/2026/12/0012',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'harga_sat' => 400000,
+            'ppn' => 44000,
+            'status_user' => 'aktif',
+        ])->assertRedirect(route('data-user.index'));
+
+        $this->assertDatabaseHas('data_user', [
+            'id_user' => '2026/DPI/12/0012',
+            'kategori_layanan' => 'UrbanMax',
+            'kecepatan' => '75 Mbps',
+            'deskripsi_layanan' => 'UrbanMax 75 Mbps',
+            'alamat' => 'Jl. Buah Batu No. 45, Bandung',
+            'proyeksi_area' => 'Retail',
+            'blok' => null,
+            'blok_alamat' => 'Jl. Buah Batu No. 45, Bandung',
+            'harga_sat' => 400000,
+            'ppn' => 44000,
+            'nilai' => 444000,
+            'terbilang' => 'empat ratus empat puluh empat ribu rupiah',
+        ]);
+    }
+
+    public function test_customer_can_order_multiple_services_and_quantities(): void
+    {
+        Carbon::setTestNow('2026-12-05 10:00:00');
+
+        $response = $this->post(route('data-user.store'), [
+            'id_user' => '2026/DPI/12/0099',
+            'nama_pelanggan' => 'PT Multi Layanan',
+            'proyeksi_area' => 'Retail',
+            'alamat' => 'Jl. Braga No. 10, Bandung',
+            'no_kontak' => '081233334444',
+            'no_tagihan' => '0750/INV-NON/DPI-PM/XII/2026',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'items' => [
+                [
+                    'kategori_layanan' => 'UrbanLite',
+                    'kecepatan' => '15 Mbps',
+                    'kuantiti' => 2,
+                    'harga_satuan' => 100000,
+                ],
+                [
+                    'kategori_layanan' => 'UrbanMax',
+                    'kecepatan' => '50 Mbps',
+                    'kuantiti' => 1,
+                    'harga_satuan' => 300000,
+                ],
+            ],
+            'ppn' => 55000,
+            'status_user' => 'aktif',
+        ]);
+
+        $response->assertRedirect(route('data-user.index'));
+
+        $this->assertDatabaseHas('data_user', [
+            'id_user' => '2026/DPI/12/0099',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps (2x), UrbanMax 50 Mbps',
+            'harga_sat' => 500000,
+            'ppn' => 55000,
+            'nilai' => 555000,
+            'terbilang' => 'lima ratus lima puluh lima ribu rupiah',
+        ]);
+
+        $this->assertDatabaseHas('data_user_items', [
+            'id_user' => '2026/DPI/12/0099',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'kuantiti' => 2,
+            'harga_satuan' => 100000,
+            'total_harga' => 200000,
+        ]);
+
+        $this->assertDatabaseHas('data_user_items', [
+            'id_user' => '2026/DPI/12/0099',
+            'deskripsi_layanan' => 'UrbanMax 50 Mbps',
+            'kuantiti' => 1,
+            'harga_satuan' => 300000,
+            'total_harga' => 300000,
+        ]);
+
+        $this->post(route('data-user.invoices.store', '2026/DPI/12/0099'))
+            ->assertRedirect(route('data-user.invoices', '2026/DPI/12/0099'));
+
+        $preview = $this->get(route('data-user.invoices.preview', ['2026/DPI/12/0099', '2026-12']));
+
+        $preview
+            ->assertOk()
+            ->assertSee('UrbanLite 15 Mbps')
+            ->assertSee('UrbanMax 50 Mbps')
+            ->assertSee('200.000')
+            ->assertSee('300.000')
+            ->assertSee('500.000')
+            ->assertSee('555.000');
+
+        Carbon::setTestNow('2027-01-05 10:00:00');
+        $this->post(route('data-user.invoices.store', '2026/DPI/12/0099'))
+            ->assertRedirect(route('data-user.invoices', '2026/DPI/12/0099'));
+
+        $januaryInvoice = DataInvoice::where('id_user', '2026/DPI/12/0099')
+            ->where('periode', '2027-01')
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('data_invoice_items', [
+            'id_invoice' => $januaryInvoice->id_invoice,
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'kuantiti' => 2,
+            'harga_satuan' => 100000,
+            'total_harga' => 200000,
+        ]);
+    }
+
+    public function test_bulk_generate_invoices_for_cijambe_sets_date_1_and_sequential_numbers_and_bulk_whatsapp_lists_recipients(): void
+    {
+        $cijambe1 = $this->createCustomer([
+            'id_user' => '2024/DPI/11/0001',
+            'nama_pelanggan' => 'Andi Cijambe',
+            'proyeksi_area' => 'Cijambe',
+            'blok' => 'A-01',
+            'no_kontak' => '081200000001',
+            'no_tagihan' => '0717/INV-NON/DPI-PM/XI/2026',
+            'tgl_tagihan' => '2026-11-01',
+            'tgl_jatuh_tempo' => '2026-11-15',
+        ]);
+
+        $cijambe2 = $this->createCustomer([
+            'id_user' => '2024/DPI/11/0002',
+            'nama_pelanggan' => 'Budi Cijambe',
+            'proyeksi_area' => 'Cijambe',
+            'blok' => 'A-02',
+            'no_kontak' => '081200000002',
+            'no_tagihan' => '0718/INV-NON/DPI-PM/XI/2026',
+            'tgl_tagihan' => '2026-11-01',
+            'tgl_jatuh_tempo' => '2026-11-15',
+        ]);
+
+        $cijambeNonaktif = $this->createCustomer([
+            'id_user' => '2024/DPI/11/0003',
+            'nama_pelanggan' => 'Cici Nonaktif',
+            'proyeksi_area' => 'Cijambe',
+            'blok' => 'A-03',
+            'no_kontak' => '081200000003',
+            'no_tagihan' => '0716/INV-NON/DPI-PM/XI/2026',
+            'status_user' => 'nonaktif',
+        ]);
+
+        $retail = $this->createCustomer([
+            'id_user' => '2024/DPI/11/0004',
+            'nama_pelanggan' => 'Dedi Retail',
+            'proyeksi_area' => 'Retail',
+            'blok' => null,
+            'alamat' => 'Jl. Merdeka 1',
+            'no_kontak' => '081200000004',
+            'no_tagihan' => '0715/INV-NON/DPI-PM/XI/2026',
+        ]);
+
+        $this->post(route('data-user.invoices.bulk-generate'), [
+            'proyeksi_area' => 'Cijambe',
+            'periode' => '2026-12',
+        ])->assertRedirect(route('data-user.index', ['proyeksi_area' => 'Cijambe']));
+
+        $invoice1 = DataInvoice::where('id_user', $cijambe1->id_user)
+            ->where('periode', '2026-12')
+            ->firstOrFail();
+        $this->assertSame('0719/INV-NON/DPI-PM/XII/2026', $invoice1->no_tagihan);
+        $this->assertSame('2026-12-01', $invoice1->tgl_tagihan->toDateString());
+        $this->assertSame('2026-12-15', $invoice1->tgl_jatuh_tempo->toDateString());
+
+        $invoice2 = DataInvoice::where('id_user', $cijambe2->id_user)
+            ->where('periode', '2026-12')
+            ->firstOrFail();
+        $this->assertSame('0720/INV-NON/DPI-PM/XII/2026', $invoice2->no_tagihan);
+        $this->assertSame('2026-12-01', $invoice2->tgl_tagihan->toDateString());
+        $this->assertSame('2026-12-15', $invoice2->tgl_jatuh_tempo->toDateString());
+
+        $this->assertDatabaseMissing('data_invoice', [
+            'id_user' => $cijambeNonaktif->id_user,
+            'periode' => '2026-12',
+        ]);
+
+        $this->assertDatabaseMissing('data_invoice', [
+            'id_user' => $retail->id_user,
+            'periode' => '2026-12',
+        ]);
+
+        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Cijambe', 'periode' => '2026-12']))
+            ->assertOk()
+            ->assertSee('0719/INV-NON/DPI-PM/XII/2026')
+            ->assertSee('0720/INV-NON/DPI-PM/XII/2026')
+            ->assertSee('Buka Semua Chat WA (2)')
+            ->assertSee('Kirim Berikutnya (0/2)')
+            ->assertSee('Unduh PDF')
+            ->assertSee('Unduh%20Invoice%20PDF')
+            ->assertSee('wa.me/6281200000001')
+            ->assertSee('wa.me/6281200000002');
+
+        $invoice1 = DataInvoice::where('id_user', $cijambe1->id_user)
+            ->where('periode', '2026-12')
+            ->firstOrFail();
+
+        $this->get(route('data-user.invoices', $cijambe1->id_user))
+            ->assertOk()
+            ->assertSee('Unduh PDF')
+            ->assertSee('Unduh%20Invoice%20PDF');
+
+        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Retail', 'periode' => '2026-12']))
+            ->assertOk()
+            ->assertSee('Dedi Retail')
+            ->assertSee('Belum ada invoice')
+            ->assertSee('Generate 1 Invoice Sekarang');
+
+        $this->post(route('data-user.invoices.bulk-generate'), [
+            'proyeksi_area' => 'Retail',
+            'periode' => '2026-12',
+            'redirect_to' => 'whatsapp',
+        ])->assertRedirect(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Retail', 'periode' => '2026-12']));
+
+        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Retail', 'periode' => '2026-12']))
+            ->assertOk()
+            ->assertSee('0721/INV-NON/DPI-PM/XII/2026')
+            ->assertSee('Buka Semua Chat WA (1)')
+            ->assertDontSee('Generate 1 Invoice Sekarang');
+
+        Http::fake([
+            'https://api.fonnte.com/send' => Http::response(['status' => true], 200),
+        ]);
+        config()->set('services.whatsapp.driver', 'fonnte');
+        config()->set('services.whatsapp.token', 'test-fonnte-token');
+
+        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Cijambe', 'periode' => '2026-12']))
+            ->assertOk()
+            ->assertSee('Kirim File PDF ke Semua (2)');
+
+        $this->post(route('data-user.whatsapp.bulk-send'), [
+            'proyeksi_area' => 'Cijambe',
+            'periode' => '2026-12',
+        ])
+            ->assertRedirect(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Cijambe', 'periode' => '2026-12']))
+            ->assertSessionHas('success', fn (string $message) => str_contains($message, '2 berhasil dikirim'));
+
+        $this->post(route('data-user.invoices.send-whatsapp', [$cijambe1->id_user, '2026-12']))
+            ->assertRedirect(route('data-user.invoices', $cijambe1->id_user))
+            ->assertSessionHas('success');
+
+        Http::assertSentCount(3);
+
+        auth()->logout();
+
+        $this->get($invoice1->signedPdfUrl())
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->get('/invoice/'.$invoice1->id_invoice.'/pdf')
+            ->assertForbidden();
+    }
+
+    public function test_import_excel_rejects_invalid_area_package_or_missing_blok(): void
+    {
+        $file = $this->makeExcelUpload([
+            [
+                'id_user' => '2026/DPI/12/0020',
+                'kode_layanan' => 'CN-100',
+                'nama_pelanggan' => 'Salah Cijambe',
+                'blok' => '',
+                'alamat' => 'Cijambe',
+                'no_kontak' => '081200004444',
+                'no_tagihan' => 'INV/2026/12/0020',
+                'tgl_tagihan' => '2026-12-01',
+                'tgl_jatuh_tempo' => '2026-12-15',
+                'deskripsi_layanan' => 'Celeste-Net 100 Mbps',
+                'nilai' => 450450,
+                'ppn' => 49550,
+                'harga_sat' => 500000,
+                'status_user' => 'aktif',
+            ],
+        ]);
+
+        try {
+            $response = $this->post(route('data-user.import.store'), [
+                'file' => $file,
+            ]);
+        } finally {
+            @unlink($file->getRealPath());
+        }
+
+        $response->assertRedirect(route('data-user.import'));
+        $response->assertSessionHas('import_errors');
+        $this->assertDatabaseMissing('data_user', ['id_user' => '2026/DPI/12/0020']);
+    }
+
+    public function test_import_client_legacy_excel_format_with_offset_header_and_blank_amounts(): void
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], null, 'A1');
+        $sheet->fromArray([
+            'No',
+            'Nama',
+            'Blok',
+            'ID PLG',
+            'Alamat',
+            'No Tagihan',
+            'Tgl Tagihan',
+            'Periode Tagihan',
+            'Tgl JT',
+            'Deskripsi',
+            'Layanan',
+            'Nilai',
+            'PPN',
+            'Harga Set',
+            'Terbilang',
+        ], null, 'A2');
+        $sheet->fromArray([
+            1,
+            'Adhy',
+            'O-14',
+            '2024/DPI/11/0001',
+            'Perumahan Cijambe',
+            '0694/INV-NON/DPI-PM/XI/2026',
+            '01 November 2026',
+            'November 2026',
+            '15 November 2026',
+            'NET NOVEMBER 2026',
+            'UrbanLite 15 Mbps',
+            100000,
+            '',
+            '',
+            '',
+        ], null, 'A3');
+        $sheet->fromArray([
+            2,
+            'Amanda',
+            'R-7',
+            '2026/DPI/05/0001',
+            'Perumahan Cijambe',
+            '0695/INV-NON/DPI-PM/XI/2026',
+            '01 November 2026',
+            'November 2026',
+            '15 November 2026',
+            'NET NOVEMBER 2026',
+            'UrbanLite 10 Mbps',
+            '',
+            '',
+            '',
+            'nol',
+        ], null, 'A4');
+
+        $path = tempnam(sys_get_temp_dir(), 'legacy-client-').'.xlsx';
+        (new Xlsx($spreadsheet))->save($path);
+        $spreadsheet->disconnectWorksheets();
+
+        $file = new UploadedFile(
+            $path,
+            'legacy-client.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true,
+        );
+
+        try {
+            $response = $this->post(route('data-user.import.store'), [
+                'file' => $file,
+            ]);
+        } finally {
+            @unlink($path);
+        }
+
+        $response->assertRedirect(route('data-user.import'));
+        $response->assertSessionHas('success', fn (string $message) => str_contains($message, '2 data dibuat') && str_contains($message, '0 baris dilewati'));
+
+        $this->assertDatabaseHas('data_user', [
+            'id_user' => '2024/DPI/11/0001',
+            'proyeksi_area' => 'Cijambe',
+            'blok' => 'O-14',
+            'no_tagihan' => '0694/INV-NON/DPI-PM/XI/2026',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 100000,
+            'harga_sat' => 90090,
+            'ppn' => 9910,
+            'terbilang' => 'seratus ribu rupiah',
+        ]);
+
+        $this->assertDatabaseHas('data_user', [
+            'id_user' => '2026/DPI/05/0001',
+            'proyeksi_area' => 'Cijambe',
+            'blok' => 'R-7',
+            'no_tagihan' => '0695/INV-NON/DPI-PM/XI/2026',
+            'deskripsi_layanan' => 'UrbanLite 10 Mbps',
+            'nilai' => 0,
+            'harga_sat' => 0,
+            'ppn' => 0,
         ]);
     }
 
@@ -465,7 +1278,10 @@ class DataUserTest extends TestCase
         $response = $this->from(route('data-user.create'))->post(route('data-user.store'), [
             'id_user' => '',
             'kode_layanan' => 'TIDAK-ADA',
+            'kategori_layanan' => 'INVALID',
+            'kecepatan' => '',
             'nama_pelanggan' => '',
+            'proyeksi_area' => '',
             'blok' => '',
             'alamat' => '',
             'no_kontak' => '',
@@ -485,9 +1301,10 @@ class DataUserTest extends TestCase
         $response->assertSessionHasErrors([
             'id_user',
             'kode_layanan',
+            'kategori_layanan',
+            'kecepatan',
             'nama_pelanggan',
-            'blok',
-            'alamat',
+            'proyeksi_area',
             'no_kontak',
             'email',
             'no_tagihan',
@@ -506,9 +1323,10 @@ class DataUserTest extends TestCase
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
-        $fields = array_keys(DataUserExcel::COLUMNS);
+        $fields = array_keys($rows[0] ?? DataUserExcel::COLUMNS);
+        $headers = array_map(fn (string $field) => DataUserExcel::COLUMNS[$field] ?? $field, $fields);
 
-        $sheet->fromArray(array_values(DataUserExcel::COLUMNS), null, 'A1');
+        $sheet->fromArray($headers, null, 'A1');
 
         $rowNumber = 2;
 

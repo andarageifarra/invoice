@@ -241,6 +241,16 @@
             height: 11.1pt;
             line-height: 11.1pt;
         }
+        .paid-badge {
+            display: inline-block;
+            margin-top: 2mm;
+            padding: 1mm 3mm;
+            border: 1.5px solid #047857;
+            color: #047857;
+            font-size: 9pt;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+        }
         .preview-toolbar {
             position: sticky;
             top: 0;
@@ -303,6 +313,9 @@
                 <div class="invoice-heading">
                     <strong>INVOICE</strong>
                     <small>TAGIHAN</small>
+                    @if ($invoice->is_lunas)
+                        <span class="paid-badge">LUNAS</span>
+                    @endif
                 </div>
             </div>
             <div class="header-cell header-right">
@@ -314,7 +327,9 @@
             <div class="top-left">
                 <div class="bill-to-label label">Kepada / Bill to :</div>
                 <strong>{{ $user->nama_pelanggan }}</strong><br>
-                {{ $user->blok ?: '-' }}<br>
+                @if ($user->blok)
+                    {{ $user->blok }}<br>
+                @endif
                 {{ $user->alamat_lengkap ?: $user->proyeksi_area ?: '-' }}<br>
                 <br>
                 Ditujukan/ Attention :<br>
@@ -380,22 +395,47 @@
                     <th>TOTAL HARGA</th>
                 </tr>
             </thead>
+            @php
+                $invoiceItems = $invoice->resolvedItems();
+                $isSingleUnit = count($invoiceItems) === 1 && (int) ($invoiceItems[0]['kuantiti'] ?? 1) === 1;
+                $usedRows = $isSingleUnit ? 2 : (1 + count($invoiceItems));
+                $blankRows = max(0, 7 - $usedRows);
+            @endphp
             <tbody>
-                <tr>
-                    <td class="description">
-                        <span class="net-period">NET {{ strtoupper($invoice->tgl_tagihan?->format('F Y') ?? $invoice->periode_label) }}</span>
-                    </td>
-                    <td class="center">1</td>
-                    <td><span class="money"><span>Rp</span><span>{{ $formatAmount($invoice->nilai) }}</span></span></td>
-                    <td><span class="money"><span>Rp</span><span>{{ $formatAmount($invoice->nilai) }}</span></span></td>
-                </tr>
-                <tr>
-                    <td class="description">{{ $invoice->deskripsi_layanan ?: $user->layanan?->nama_layanan }}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                @for ($i = 0; $i < 5; $i++)
+                @if ($isSingleUnit)
+                    <tr>
+                        <td class="description">
+                            <span class="net-period">NET {{ strtoupper($invoice->tgl_tagihan?->format('F Y') ?? $invoice->periode_label) }}</span>
+                        </td>
+                        <td class="center">1</td>
+                        <td><span class="money"><span>Rp</span><span>{{ $formatAmount($invoiceItems[0]['harga_satuan']) }}</span></span></td>
+                        <td><span class="money"><span>Rp</span><span>{{ $formatAmount($invoiceItems[0]['total_harga']) }}</span></span></td>
+                    </tr>
+                    <tr>
+                        <td class="description">{{ $invoiceItems[0]['deskripsi_layanan'] ?: ($invoice->deskripsi_layanan ?: $user->nama_layanan_tampil) }}</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                @else
+                    <tr>
+                        <td class="description">
+                            <span class="net-period">NET {{ strtoupper($invoice->tgl_tagihan?->format('F Y') ?? $invoice->periode_label) }}</span>
+                        </td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    @foreach ($invoiceItems as $item)
+                        <tr>
+                            <td class="description">{{ $item['deskripsi_layanan'] }}</td>
+                            <td class="center">{{ $item['kuantiti'] }}</td>
+                            <td><span class="money"><span>Rp</span><span>{{ $formatAmount($item['harga_satuan']) }}</span></span></td>
+                            <td><span class="money"><span>Rp</span><span>{{ $formatAmount($item['total_harga']) }}</span></span></td>
+                        </tr>
+                    @endforeach
+                @endif
+                @for ($i = 0; $i < $blankRows; $i++)
                     <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
                 @endfor
             </tbody>
@@ -408,10 +448,10 @@
             </div>
             <div class="totals-cell">
                 <table class="totals">
-                    <tr><td>SUB TOTAL TAGIHAN <em>/ Amount</em></td><td class="currency">Rp</td><td class="amount">{{ $formatAmount($invoice->nilai) }}</td></tr>
+                    <tr><td>SUB TOTAL TAGIHAN <em>/ Amount</em></td><td class="currency">Rp</td><td class="amount">{{ $formatAmount($invoice->harga_sat) }}</td></tr>
                     <tr><td>PPN <em>/ VAT</em></td><td class="currency">Rp</td><td class="amount">{{ $formatAmount($invoice->ppn) }}</td></tr>
                     <tr><td>Bea Materai <em>/ Stamp Duty</em></td><td class="currency">Rp</td><td class="amount">{{ $formatAmount(0) }}</td></tr>
-                    <tr class="grand"><td>JUMLAH TAGIHAN <em>/ Amount Total</em></td><td class="currency">Rp</td><td class="amount">{{ $formatAmount($invoice->harga_sat) }}</td></tr>
+                    <tr class="grand"><td>JUMLAH TAGIHAN <em>/ Amount Total</em></td><td class="currency">Rp</td><td class="amount">{{ $formatAmount($invoice->nilai) }}</td></tr>
                 </table>
             </div>
         </div>

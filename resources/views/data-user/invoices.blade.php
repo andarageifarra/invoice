@@ -5,6 +5,7 @@
 @section('content')
     @php
         $rupiah = fn ($nilai) => 'Rp '.number_format((float) $nilai, 0, ',', '.');
+        $billingRule = \App\Models\DataUser::billingRuleForArea($user->proyeksi_area);
         $waNumber = preg_replace('/\D+/', '', (string) $user->no_kontak);
         if (str_starts_with($waNumber, '0')) {
             $waNumber = '62'.substr($waNumber, 1);
@@ -33,9 +34,11 @@
                     </span>
                 </div>
                 <p class="mt-1 text-sm text-slate-500">
-                    {{ $user->layanan?->nama_layanan ?? 'Paket tidak ditemukan' }}
+                    {{ $user->nama_layanan_tampil }}
                     &middot; {{ $user->alamat_lengkap ?: '-' }}
-                    &middot; Blok {{ $user->blok ?: '-' }}
+                    @if ($user->blok)
+                        &middot; Blok {{ $user->blok }}
+                    @endif
                 </p>
                 <p class="mt-0.5 font-mono text-xs text-slate-400">{{ $user->id_user }}</p>
             </div>
@@ -60,18 +63,54 @@
     </div>
 
     <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-sm text-slate-500">Klik salah satu periode untuk melihat detail invoice dan aksi pengiriman.</p>
+        <p class="text-sm text-slate-500">Klik salah satu periode untuk melihat detail invoice, status pembayaran, dan aksi pengiriman.</p>
         <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Periode aktif berada di paling bawah</p>
     </div>
 
+    @if ($billingRule)
+        <div class="mb-4 grid grid-cols-2 gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs sm:grid-cols-4">
+            <div>
+                <p class="font-medium uppercase tracking-wide text-indigo-500">Buat Invoice ({{ $user->proyeksi_area }})</p>
+                <p class="mt-0.5 font-semibold text-slate-800">{{ $billingRule['buat_invoice'] }}</p>
+            </div>
+            <div>
+                <p class="font-medium uppercase tracking-wide text-indigo-500">Kirim Invoice</p>
+                <p class="mt-0.5 font-semibold text-slate-800">{{ $billingRule['kirim_invoice'] }}</p>
+            </div>
+            <div>
+                <p class="font-medium uppercase tracking-wide text-indigo-500">Reminder</p>
+                <p class="mt-0.5 font-semibold text-slate-800">{{ $billingRule['reminder'] }}</p>
+            </div>
+            <div>
+                <p class="font-medium uppercase tracking-wide text-indigo-500">Kanal Kirim</p>
+                <p class="mt-0.5 font-semibold text-slate-800">{{ $billingRule['kanal'] }}</p>
+            </div>
+        </div>
+    @endif
+
+    @if ($user->status_user !== 'aktif')
+        <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            Pelanggan ini berstatus <span class="font-semibold">Nonaktif</span>. Pembuatan invoice periode baru dinonaktifkan, namun riwayat invoice sebelumnya tetap dapat diakses.
+        </div>
+    @endif
+
     <div class="space-y-3">
-        @foreach ($entries as $entry)
+        @forelse ($entries as $entry)
             @php
                 $invoice = $entry['invoice'];
                 $draft = $entry['draft'];
                 $isPast = $entry['is_past'];
                 $isActive = $entry['is_active'];
                 $isDraft = $entry['type'] === 'draft';
+                $isLunas = $invoice?->is_lunas ?? false;
+                $dueDateCarbon = $invoice?->tgl_jatuh_tempo ?? \Illuminate\Support\Carbon::parse($draft['tgl_jatuh_tempo']);
+                $daysUntilDue = (int) now()->startOfDay()->diffInDays($dueDateCarbon->copy()->startOfDay(), false);
+                $reminderLabel = null;
+                if (! $isLunas && $daysUntilDue <= 3) {
+                    $reminderLabel = $daysUntilDue > 0
+                        ? "Reminder H-{$daysUntilDue}"
+                        : ($daysUntilDue === 0 ? 'Jatuh Tempo Hari Ini' : 'Lewat Jatuh Tempo');
+                }
 
                 $noTagihan = $invoice?->no_tagihan ?? $draft['no_tagihan'];
                 $tglTagihan = $invoice?->tgl_tagihan_formatted ?? \App\Models\DataInvoice::formatTanggal($draft['tgl_tagihan']);
@@ -92,9 +131,12 @@
                     ? 'bg-slate-200 text-slate-500'
                     : 'bg-indigo-600 text-white';
 
-                $waMessage = rawurlencode("Halo {$user->nama_pelanggan}, berikut invoice Urban Access periode {$entry['label']}.\n\nNo Tagihan: {$noTagihan}\nTotal: {$rupiah($hargaSat)}\n\nTerima kasih.");
+                $signedPdfUrl = $invoice?->signedPdfUrl();
+                $pdfLine = $signedPdfUrl ? "\nUnduh Invoice PDF: {$signedPdfUrl}" : '';
+                $waMessage = rawurlencode("Halo {$user->nama_pelanggan}, berikut invoice Urban Access periode {$entry['label']}.\n\nNo Tagihan: {$noTagihan}\nTotal: {$rupiah($nilai)}{$pdfLine}\n\nTerima kasih.");
+                $waReminderMessage = rawurlencode("Halo {$user->nama_pelanggan}, pengingat pembayaran tagihan Urban Access periode {$entry['label']} ({$reminderLabel}).\n\nNo Tagihan: {$noTagihan}\nJatuh Tempo: {$tglJatuhTempo}\nTotal: {$rupiah($nilai)}{$pdfLine}\n\nMohon segera melakukan pembayaran. Terima kasih.");
                 $gmailSubject = rawurlencode('Invoice Urban Access '.$entry['label'].' - '.$user->nama_pelanggan);
-                $gmailBody = rawurlencode("Halo {$user->nama_pelanggan},\n\nBerikut invoice Urban Access periode {$entry['label']}.\n\nNo Tagihan: {$noTagihan}\nTotal: {$rupiah($hargaSat)}\n\nTerima kasih.");
+                $gmailBody = rawurlencode("Halo {$user->nama_pelanggan},\n\nBerikut invoice Urban Access periode {$entry['label']}.\n\nNo Tagihan: {$noTagihan}\nTotal: {$rupiah($nilai)}\n\nTerima kasih.");
             @endphp
 
             <details class="group rounded-2xl border {{ $cardClass }} {{ $isPast ? 'opacity-80' : '' }}">
@@ -130,6 +172,19 @@
                                     <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 ring-1 ring-inset ring-amber-200">
                                         Belum dibuat
                                     </span>
+                                @elseif ($isLunas)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                                        Lunas
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700 ring-1 ring-inset ring-rose-200">
+                                        Belum Lunas
+                                    </span>
+                                    @if ($reminderLabel)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 ring-1 ring-inset ring-amber-300">
+                                            {{ $reminderLabel }}
+                                        </span>
+                                    @endif
                                 @endif
                             </div>
                             <p class="mt-1 text-xs {{ $isPast ? 'text-slate-400' : 'text-slate-500' }}">
@@ -140,7 +195,7 @@
 
                     <div class="flex items-center justify-between gap-4 sm:justify-end">
                         <div class="text-left sm:text-right">
-                            <p class="text-sm font-bold {{ $isPast ? 'text-slate-500' : 'text-slate-900' }}">{{ $rupiah($hargaSat) }}</p>
+                            <p class="text-sm font-bold {{ $isPast ? 'text-slate-500' : 'text-slate-900' }}">{{ $rupiah($nilai) }}</p>
                             <p class="text-[11px] {{ $isPast ? 'text-slate-400' : 'text-slate-500' }}">{{ $noTagihan }}</p>
                         </div>
                         <svg class="h-5 w-5 shrink-0 text-slate-400 transition group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
@@ -175,6 +230,21 @@
                                     </svg>
                                     WhatsApp
                                 </a>
+                                @if (! $isLunas && $reminderLabel)
+                                    <a href="https://wa.me/{{ $waNumber }}?text={{ $waReminderMessage }}" target="_blank" rel="noopener"
+                                       class="inline-flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-600 hover:text-white">
+                                        Kirim Reminder WA ({{ $reminderLabel }})
+                                    </a>
+                                @endif
+                                @if ($gatewayConfigured ?? false)
+                                    <form method="POST" action="{{ route('data-user.invoices.send-whatsapp', [$user->id_user, $invoice->periode]) }}" class="inline">
+                                        @csrf
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
+                                            Kirim File PDF ke WA
+                                        </button>
+                                    </form>
+                                @endif
                             @endif
 
                             @if ($user->email)
@@ -189,6 +259,49 @@
 
                             @if ($waNumber === '' && ! $user->email)
                                 <p class="text-xs text-slate-400">Kontak WhatsApp dan email pelanggan belum tersedia.</p>
+                            @endif
+                        </div>
+
+                        <div class="mt-4 flex flex-col gap-3 rounded-xl border {{ $isLunas ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50' }} p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wide {{ $isLunas ? 'text-emerald-700' : 'text-slate-600' }}">
+                                    Status Pembayaran: {{ $isLunas ? 'Lunas' : 'Belum Lunas' }}
+                                </p>
+                                @if ($isLunas)
+                                    <p class="mt-0.5 text-xs text-emerald-700">
+                                        Dibayar pada {{ $invoice->tgl_bayar_formatted ?? '-' }}
+                                        @if ($invoice->catatan_pembayaran)
+                                            &middot; {{ $invoice->catatan_pembayaran }}
+                                        @endif
+                                    </p>
+                                @else
+                                    <p class="mt-0.5 text-xs text-slate-500">Tandai lunas setelah menerima bukti transfer pelanggan.</p>
+                                @endif
+                            </div>
+
+                            @if ($isLunas)
+                                <form method="POST" action="{{ route('data-user.invoices.payment', [$user->id_user, $invoice->periode]) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status_pembayaran" value="belum_lunas">
+                                    <button type="submit"
+                                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-900 hover:text-white">
+                                        Batalkan Lunas
+                                    </button>
+                                </form>
+                            @else
+                                <form method="POST" action="{{ route('data-user.invoices.payment', [$user->id_user, $invoice->periode]) }}"
+                                      class="flex flex-wrap items-center gap-2">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status_pembayaran" value="lunas">
+                                    <input type="text" name="catatan_pembayaran" maxlength="255" placeholder="Catatan transfer (opsional)"
+                                           class="w-52 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                                    <button type="submit"
+                                            class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700">
+                                        &#10003; Tandai Lunas
+                                    </button>
+                                </form>
                             @endif
                         </div>
                     @else
@@ -210,6 +323,10 @@
                     @endif
                 </div>
             </details>
-        @endforeach
+        @empty
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-500">
+                Belum ada riwayat invoice untuk pelanggan ini.
+            </div>
+        @endforelse
     </div>
 @endsection

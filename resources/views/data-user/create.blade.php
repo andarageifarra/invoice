@@ -24,12 +24,6 @@
         </div>
     @endif
 
-    @if ($layanan->isEmpty())
-        <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Belum ada data paket layanan. Jalankan <code class="rounded bg-amber-100 px-1 py-0.5 font-mono text-xs">php artisan db:seed --class=DataLayananSeeder</code> terlebih dahulu.
-        </div>
-    @endif
-
     @include('data-user._form', [
         'user' => null,
         'formAction' => route('data-user.store'),
@@ -37,6 +31,7 @@
         'submitLabel' => 'Simpan Data User',
         'cancelRoute' => route('data-user.index'),
         'layanan' => $layanan,
+        'serviceOptions' => $serviceOptions,
         'suggestedId' => $suggestedId,
         'suggestedNoTagihan' => $suggestedNoTagihan,
         'defaultTglTagihan' => $defaultTglTagihan,

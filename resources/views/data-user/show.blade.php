@@ -149,8 +149,8 @@
                         <dd class="mt-1 font-mono text-sm text-slate-800">{{ $user->no_tagihan ?: '-' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Paket Layanan</dt>
-                        <dd class="mt-1 text-sm text-slate-800">{{ $user->layanan?->nama_layanan ?? '-' }}</dd>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Layanan</dt>
+                        <dd class="mt-1 text-sm text-slate-800">{{ $user->nama_layanan_tampil }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Tgl Tagihan</dt>
@@ -169,16 +169,16 @@
                         <dd class="mt-1 text-sm text-slate-800">{{ $user->deskripsi_layanan ?: '-' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Nilai (DPP)</dt>
-                        <dd class="mt-1 text-sm text-slate-800">{{ $user->nilai !== null ? $rupiah($user->nilai) : '-' }}</dd>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Harga Set (Layanan)</dt>
+                        <dd class="mt-1 text-sm text-slate-800">{{ $user->harga_sat !== null ? $rupiah($user->harga_sat) : '-' }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">PPN</dt>
                         <dd class="mt-1 text-sm text-slate-800">{{ $user->ppn !== null ? $rupiah($user->ppn) : '-' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Harga Sat (Total)</dt>
-                        <dd class="mt-1 text-sm text-slate-800">{{ $user->harga_sat !== null ? $rupiah($user->harga_sat) : '-' }}</dd>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Nilai (Harga Final)</dt>
+                        <dd class="mt-1 text-sm font-semibold text-slate-900">{{ $user->nilai !== null ? $rupiah($user->nilai) : '-' }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Harga Khusus</dt>
@@ -195,20 +195,20 @@
         <aside class="lg:col-span-1">
             <div class="sticky top-24 space-y-4">
                 <div class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-5 shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-indigo-500">Harga SET</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-indigo-500">Nilai (Harga Final)</p>
                     <p class="mt-1 text-3xl font-bold tracking-tight text-slate-900">{{ $rupiah($user->hargaBerlaku()) }}</p>
                     <p class="mt-1 text-xs text-slate-500">
-                        {{ $user->harga_khusus !== null ? 'Menggunakan harga khusus pelanggan.' : 'Mengikuti harga standar paket.' }}
+                        {{ $user->harga_khusus !== null ? 'Menggunakan harga khusus pelanggan.' : 'Hasil Harga Set + PPN.' }}
                     </p>
 
                     <div class="mt-4 space-y-2 border-t border-indigo-100 pt-4 text-sm">
                         <div class="flex items-center justify-between gap-3">
-                            <span class="text-slate-500">Harga Standar</span>
-                            <span class="font-semibold text-slate-800">{{ $rupiah($user->layanan?->harga_total ?? 0) }}</span>
+                            <span class="text-slate-500">Harga Set</span>
+                            <span class="font-semibold text-slate-800">{{ $rupiah($user->harga_sat ?? 0) }}</span>
                         </div>
                         <div class="flex items-center justify-between gap-3">
-                            <span class="text-slate-500">Harga Khusus</span>
-                            <span class="font-semibold text-slate-800">{{ $user->harga_khusus !== null ? $rupiah($user->harga_khusus) : '-' }}</span>
+                            <span class="text-slate-500">PPN</span>
+                            <span class="font-semibold text-slate-800">{{ $rupiah($user->ppn ?? 0) }}</span>
                         </div>
                     </div>
                 </div>
