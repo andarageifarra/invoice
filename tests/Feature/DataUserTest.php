@@ -11,7 +11,6 @@ use Database\Seeders\DataLayananSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
@@ -175,10 +174,9 @@ class DataUserTest extends TestCase
             ->assertSee('Desember 2026')
             ->assertSee('Sudah lewat')
             ->assertSee('Januari 2027')
-            ->assertSee('Aktif')
+            ->assertSee('Periode aktif')
             ->assertSee('Belum dibuat')
             ->assertSee('Buat Invoice Periode Ini')
-            ->assertSee('wa.me/6281234567890')
             ->assertSee('mail.google.com')
             ->assertSee('/invoice/2026-12/preview');
     }
@@ -287,8 +285,7 @@ class DataUserTest extends TestCase
             ->assertSee('Tgl 1')
             ->assertSee('H - 3, 2, 1')
             ->assertSee('WhatsApp')
-            ->assertSee('Reminder H-3')
-            ->assertSee('Kirim Reminder WA');
+            ->assertSee('Reminder H-3');
     }
 
     public function test_nonaktif_customer_cannot_view_new_draft_or_store_invoice(): void
@@ -963,9 +960,8 @@ class DataUserTest extends TestCase
         ]);
     }
 
-    public function test_bulk_generate_invoices_for_cijambe_sets_date_1_and_sequential_numbers_and_bulk_whatsapp_lists_recipients(): void
+    public function test_bulk_generate_invoices_for_cijambe_sets_date_1_and_sequential_numbers(): void
     {
-        config()->set('services.whatsapp.token', null);
         $cijambe1 = $this->createCustomer([
             'id_user' => '2024/DPI/11/0001',
             'nama_pelanggan' => 'Andi Cijambe',
@@ -1049,75 +1045,32 @@ class DataUserTest extends TestCase
             'periode' => '2026-12',
         ]);
 
-        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Cijambe', 'periode' => '2026-12']))
-            ->assertOk()
-            ->assertSee('0719/INV-NON/DPI-PM/XII/2026')
-            ->assertSee('0720/INV-NON/DPI-PM/XII/2026')
-            ->assertSee('Buka Semua Chat WA (2)')
-            ->assertSee('Kirim Berikutnya (0/2)')
-            ->assertSee('Unduh PDF')
-            ->assertSee('Unduh%20Invoice%20PDF')
-            ->assertSee('wa.me/6281200000001')
-            ->assertSee('wa.me/6281200000002');
-
-        $invoice1 = DataInvoice::where('id_user', $cijambe1->id_user)
-            ->where('periode', '2026-12')
-            ->firstOrFail();
-
         $this->get(route('data-user.invoices', $cijambe1->id_user))
             ->assertOk()
             ->assertSee('Unduh PDF')
-            ->assertSee('Unduh%20Invoice%20PDF');
+            ->assertDontSee('Kirim File PDF ke WA');
 
-        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Retail', 'periode' => '2026-12']))
+        $this->get(route('invoices.index'))
             ->assertOk()
-            ->assertSee('Dedi Retail')
-            ->assertSee('Belum ada invoice')
-            ->assertSee('Generate 1 Invoice Sekarang');
+            ->assertSeeInOrder([
+                '0719/INV-NON/DPI-PM/XII/2026',
+                'Andi Cijambe',
+                '0720/INV-NON/DPI-PM/XII/2026',
+                'Budi Cijambe',
+            ]);
 
-        $this->post(route('data-user.invoices.bulk-generate'), [
-            'proyeksi_area' => 'Retail',
-            'periode' => '2026-12',
-            'redirect_to' => 'whatsapp',
-        ])->assertRedirect(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Retail', 'periode' => '2026-12']));
-
-        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Retail', 'periode' => '2026-12']))
+        $this->get(route('invoices.index', ['q' => '0720']))
             ->assertOk()
-            ->assertSee('0721/INV-NON/DPI-PM/XII/2026')
-            ->assertSee('Buka Semua Chat WA (1)')
-            ->assertDontSee('Generate 1 Invoice Sekarang');
+            ->assertSee('0720/INV-NON/DPI-PM/XII/2026')
+            ->assertSee('Budi Cijambe')
+            ->assertDontSee('0719/INV-NON/DPI-PM/XII/2026');
 
-        Http::fake([
-            'https://api.fonnte.com/send' => Http::response(['status' => true], 200),
-        ]);
-        config()->set('services.whatsapp.driver', 'fonnte');
-        config()->set('services.whatsapp.token', 'test-fonnte-token');
-
-        $this->get(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Cijambe', 'periode' => '2026-12']))
+        $this->get(route('invoices.index', ['sort' => 'desc']))
             ->assertOk()
-            ->assertSee('Kirim File PDF ke Semua (2)');
-
-        $this->post(route('data-user.whatsapp.bulk-send'), [
-            'proyeksi_area' => 'Cijambe',
-            'periode' => '2026-12',
-        ])
-            ->assertRedirect(route('data-user.whatsapp.bulk', ['proyeksi_area' => 'Cijambe', 'periode' => '2026-12']))
-            ->assertSessionHas('success', fn (string $message) => str_contains($message, '2 berhasil dikirim'));
-
-        $this->post(route('data-user.invoices.send-whatsapp', [$cijambe1->id_user, '2026-12']))
-            ->assertRedirect(route('data-user.invoices', $cijambe1->id_user))
-            ->assertSessionHas('success');
-
-        Http::assertSentCount(3);
-
-        auth()->logout();
-
-        $this->get($invoice1->signedPdfUrl())
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
-
-        $this->get('/invoice/'.$invoice1->id_invoice.'/pdf')
-            ->assertForbidden();
+            ->assertSeeInOrder([
+                '0720/INV-NON/DPI-PM/XII/2026',
+                '0719/INV-NON/DPI-PM/XII/2026',
+            ]);
     }
 
     public function test_import_excel_rejects_invalid_area_package_or_missing_blok(): void

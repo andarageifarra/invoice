@@ -7,89 +7,152 @@
     <title>@yield('title', 'Master Pelanggan') &middot; Urban Access</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#DDE6F3] text-slate-800 antialiased">
-    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-4 px-4 sm:px-6">
-
-            {{-- Logo + nama (kiri) --}}
-            <a href="{{ auth()->check() ? route('data-user.index') : route('login') }}"
-               class="flex items-center gap-3 rounded-lg py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#082567] focus-visible:ring-offset-2">
-                <span class="flex items-center gap-2">
-                    <img src="{{ asset('images/URBAN copy.png') }}" alt="Logo 1" class="h-10 w-auto object-contain">
-                    <img src="{{ asset('images/dipointer.png') }}" alt="Logo 2" class="h-10 w-auto object-contain">
-                </span>
-                <span class="hidden h-8 w-px bg-slate-200 sm:block"></span>
-                <span>
-                    <span class="block text-sm font-semibold tracking-wide text-slate-900">Urban Access</span>
-                    <span class="block text-xs text-slate-500">PT. Distribution Point International</span>
-                </span>
-            </a>
-
-            {{-- Menu tab (kanan) --}}
-            @auth
-                @php
-                    $tabBase = 'inline-flex shrink-0 items-center gap-2 rounded-t-2xl px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6082B6]';
-                    $tabOn   = 'bg-[#082567] text-white';
-                    $tabOff  = 'bg-[#EDF2F9] text-[#082567] hover:bg-[#D3DEEE]';
-
-                    $tabs = [
-                        [
-                            'label'  => 'Master Pelanggan',
-                            'url'    => route('data-user.index'),
-                            'active' => request()->routeIs('data-user.*'),
-                        ],
-                        [
-                            'label'  => 'Paket Layanan',
-                            'url'    => route('data-layanan.index'),
-                            'active' => request()->routeIs('data-layanan.*'),
-                        ],
-                    ];
-                @endphp
-
-                <nav aria-label="Menu utama" class="-mb-px ml-auto flex items-end gap-1.5 overflow-x-auto">
-                    @foreach ($tabs as $tab)
-                        <a href="{{ $tab['url'] }}"
-                           @if ($tab['active']) aria-current="page" @endif
-                           class="{{ $tabBase }} {{ $tab['active'] ? $tabOn : $tabOff }}">
-                            @if ($tab['active'])
-                                <span class="h-2 w-2 rounded-full bg-[#F8E6A0]"></span>
-                            @endif
-                            {{ $tab['label'] }}
+<body class="min-h-screen bg-white text-slate-800 antialiased">
+    @auth
+        <div class="flex min-h-screen flex-col lg:flex-row">
+            {{-- Sidebar kiri (dominan putih/abu sangat lembut dengan garis tipis) --}}
+            <aside class="flex w-full shrink-0 flex-col justify-between border-b border-slate-200 bg-[#FAFAFA] lg:w-64 lg:border-b-0 lg:border-r">
+                <div>
+                    {{-- Logo Urban Access + Dipointer --}}
+                    <div class="border-b border-slate-200 px-5 py-4">
+                        <a href="{{ route('data-user.index') }}" class="flex items-center gap-2.5 focus:outline-none">
+                            <img src="{{ asset('images/URBAN copy.png') }}" alt="Urban Access" class="h-8 w-auto object-contain">
+                            <img src="{{ asset('images/dipointer.png') }}" alt="Dipointer" class="h-7 w-auto object-contain">
                         </a>
-                    @endforeach
+                        <p class="mt-1.5 text-[11px] font-medium text-slate-500">Urban Access &middot; PT. DPI</p>
+                    </div>
 
-                    <form method="POST" action="{{ route('logout') }}" class="flex">
-                        @csrf
-                        <button type="submit" class="{{ $tabBase }} {{ $tabOff }}">
-                            Keluar
-                        </button>
-                    </form>
-                </nav>
-            @endauth
+                    {{-- Menu utama --}}
+                    <nav aria-label="Menu utama" class="space-y-6 px-3 py-5">
+                        <div>
+                            <p class="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu Utama</p>
+                            <div class="space-y-1">
+                                <a href="{{ route('data-user.index') }}"
+                                   @if (request()->routeIs('data-user.index') || request()->routeIs('data-user.show') || request()->routeIs('data-user.edit') || request()->routeIs('data-user.invoices*')) aria-current="page" @endif
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition {{ (request()->routeIs('data-user.index') || request()->routeIs('data-user.show') || request()->routeIs('data-user.edit') || request()->routeIs('data-user.invoices*')) ? 'border border-slate-200 bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                                    <svg class="h-4 w-4 {{ (request()->routeIs('data-user.index') || request()->routeIs('data-user.show') || request()->routeIs('data-user.edit') || request()->routeIs('data-user.invoices*')) ? 'text-blue-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+                                    </svg>
+                                    <span>Master Pelanggan</span>
+                                    @if (request()->routeIs('data-user.index') || request()->routeIs('data-user.show') || request()->routeIs('data-user.edit') || request()->routeIs('data-user.invoices*'))
+                                        <span class="ml-auto h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                                    @endif
+                                </a>
+
+                                <a href="{{ route('invoices.index') }}"
+                                   @if (request()->routeIs('invoices.*')) aria-current="page" @endif
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('invoices.*') ? 'border border-slate-200 bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                                    <svg class="h-4 w-4 {{ request()->routeIs('invoices.*') ? 'text-blue-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                    </svg>
+                                    <span>Semua Invoice</span>
+                                    @if (request()->routeIs('invoices.*'))
+                                        <span class="ml-auto h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                                    @endif
+                                </a>
+
+                                <a href="{{ route('data-user.create') }}"
+                                   @if (request()->routeIs('data-user.create')) aria-current="page" @endif
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('data-user.create') ? 'border border-slate-200 bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                                    <svg class="h-4 w-4 {{ request()->routeIs('data-user.create') ? 'text-blue-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+                                    </svg>
+                                    <span>Tambah User</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Data Excel</p>
+                            <div class="space-y-1">
+                                <a href="{{ route('data-user.import') }}"
+                                   @if (request()->routeIs('data-user.import*')) aria-current="page" @endif
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('data-user.import*') ? 'border border-slate-200 bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                                    <svg class="h-4 w-4 {{ request()->routeIs('data-user.import*') ? 'text-blue-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 7.5 12 3m0 0L7.5 7.5M12 3v13.5" />
+                                    </svg>
+                                    <span>Import Excel</span>
+                                </a>
+
+                                <a href="{{ route('data-user.export') }}"
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-white/70 hover:text-slate-900">
+                                    <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                    </svg>
+                                    <span>Export Excel</span>
+                                </a>
+                            </div>
+                        </div>
+                    </nav>
+                </div>
+
+                {{-- Footer user + logout --}}
+                <div class="border-t border-slate-200 px-4 py-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex min-w-0 items-center gap-2.5">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 ring-1 ring-inset ring-blue-200">
+                                {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 2)) }}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-semibold text-slate-900">{{ auth()->user()->name ?? 'Admin' }}</p>
+                                <p class="truncate text-[11px] text-slate-500">{{ auth()->user()->email ?? '' }}</p>
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" title="Keluar"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900">
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+
+            {{-- Area konten utama --}}
+            <div class="relative flex min-w-0 flex-1 flex-col overflow-x-hidden bg-white">
+                <main class="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8">
+                    @if (session('success'))
+                        <div class="mb-5 flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm text-emerald-800">
+                            <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-500"></span>
+                            <p>{{ session('success') }}</p>
+                        </div>
+                    @endif
+
+                    @if (session('error'))
+                        <div class="mb-5 flex items-center gap-2.5 rounded-lg border border-rose-200 bg-rose-50/70 px-4 py-2.5 text-sm text-rose-800">
+                            <span class="h-2 w-2 shrink-0 rounded-full bg-rose-500"></span>
+                            <p>{{ session('error') }}</p>
+                        </div>
+                    @endif
+
+                    @yield('content')
+                </main>
+
+                <footer class="relative z-10 border-t border-slate-100 px-8 py-4 text-center text-xs text-slate-400">
+                    Urban Access &middot; PT. Distribution Point International
+                </footer>
+            </div>
         </div>
-    </header>
-
-    <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-        @if (session('success'))
-            <div class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">&#10003;</span>
-                <p>{{ session('success') }}</p>
+    @else
+        <header class="border-b border-slate-200 bg-white">
+            <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+                <a href="{{ route('login') }}" class="flex items-center gap-3">
+                    <img src="{{ asset('images/URBAN copy.png') }}" alt="Urban Access" class="h-9 w-auto object-contain">
+                    <img src="{{ asset('images/dipointer.png') }}" alt="Dipointer" class="h-8 w-auto object-contain">
+                    <span class="hidden h-7 w-px bg-slate-200 sm:block"></span>
+                    <span class="hidden sm:block">
+                        <span class="block text-sm font-semibold text-slate-900">Urban Access</span>
+                        <span class="block text-xs text-slate-500">PT. Distribution Point International</span>
+                    </span>
+                </a>
             </div>
-        @endif
+        </header>
 
-        @if (session('error'))
-            <div class="mb-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">!</span>
-                <p>{{ session('error') }}</p>
-            </div>
-        @endif
-
-        @yield('content')
-    </main>
-
-    <footer class="mx-auto max-w-7xl px-4 pb-8 text-center text-xs text-slate-600 sm:px-6">
-        Urban Access &middot; Sistem Invoice &amp; Master Pelanggan
-    </footer>
+        <main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+            @yield('content')
+        </main>
+    @endauth
 
     @stack('scripts')
 </body>
