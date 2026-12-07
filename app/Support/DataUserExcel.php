@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -249,7 +250,7 @@ class DataUserExcel
             $data = [];
 
             foreach ($headerMap as $field => $column) {
-                $data[$field] = $sheet->getCell([$column, $row])->getValue();
+                $data[$field] = $this->readCellValue($sheet->getCell([$column, $row]));
             }
 
             $data += [
@@ -650,11 +651,35 @@ class DataUserExcel
             } else {
                 $value = str_replace(',', '', $value);
             }
+        } elseif (preg_match('/^\d{1,3}(?:\.\d{3})+$/', $value)) {
+            $value = str_replace('.', '', $value);
         } elseif (substr_count($value, '.') > 1) {
             $value = str_replace('.', '', $value);
         }
 
         return is_numeric($value) ? (float) $value : $value;
+    }
+
+    private function readCellValue(Cell $cell): mixed
+    {
+        $value = $cell->getValue();
+
+        if (is_string($value) && str_starts_with($value, '=')) {
+            try {
+                $calculated = $cell->getCalculatedValue();
+
+                if ($calculated !== null && ! str_starts_with((string) $calculated, '#')) {
+                    return $calculated;
+                }
+            } catch (\Throwable) {
+            }
+
+            $cached = $cell->getOldCalculatedValue();
+
+            return ($cached !== null && ! str_starts_with((string) $cached, '#')) ? $cached : null;
+        }
+
+        return $value;
     }
 
     private function parseDate(mixed $value): mixed

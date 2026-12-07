@@ -6,7 +6,6 @@ use App\Support\Terbilang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\URL;
 
 class DataInvoice extends Model
 {
@@ -96,11 +95,6 @@ class DataInvoice extends Model
     public function getIsLunasAttribute(): bool
     {
         return $this->status_pembayaran === 'lunas';
-    }
-
-    public function signedPdfUrl(): string
-    {
-        return URL::signedRoute('invoice.signed-pdf', ['invoice' => $this->id_invoice]);
     }
 
     public function getTglBayarFormattedAttribute(): ?string

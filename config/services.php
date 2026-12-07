@@ -35,10 +35,4 @@ return [
         ],
     ],
 
-    'whatsapp' => [
-        'driver' => env('WHATSAPP_DRIVER', 'fonnte'),
-        'token' => env('WHATSAPP_TOKEN'),
-        'endpoint' => env('WHATSAPP_ENDPOINT'),
-    ],
-
 ];
