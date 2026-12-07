@@ -288,7 +288,7 @@
     @if (! $printMode)
         <div class="preview-toolbar">
             <a href="{{ route('data-user.invoices', $user->id_user) }}">&larr; Kembali ke Riwayat Invoice</a>
-            <a href="{{ route('data-user.invoices.download', [$user->id_user, $invoice->periode]) }}">Unduh PDF</a>
+            <a href="{{ route('data-user.invoices.download', [$user->id_user, $invoice->periode]) }}">Download PDF</a>
         </div>
     @endif
 

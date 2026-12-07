@@ -57,12 +57,6 @@
                 <option value="belum_lunas" @selected($status === 'belum_lunas')>Belum Lunas</option>
             </select>
 
-            <select name="sort" aria-label="Urutan nomor invoice"
-                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
-                <option value="asc" @selected($sort === 'asc')>Urut: Terkecil &rarr; Terbesar</option>
-                <option value="desc" @selected($sort === 'desc')>Urut: Terbesar &rarr; Terkecil</option>
-            </select>
-
             <button type="submit"
                     class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
                 Cari
@@ -104,7 +98,7 @@
     </div>
 
     {{-- Tabel semua invoice --}}
-    <section class="rounded-xl border border-slate-200 bg-white">
+    <section>
         <div class="border-b border-slate-200 px-5 pt-4">
             <nav aria-label="Filter area invoice" class="-mb-px flex items-center gap-6 overflow-x-auto">
                 @foreach ($areaTabs as $tabKey => $tabLabel)
@@ -115,7 +109,6 @@
                             'q' => $q !== '' ? $q : null,
                             'periode' => $periode !== '' ? $periode : null,
                             'status_pembayaran' => $status !== '' ? $status : null,
-                            'sort' => $sort !== 'asc' ? $sort : null,
                         ], fn ($value) => $value !== null);
                     @endphp
                     <a href="{{ route('invoices.index', $tabParams) }}"
@@ -130,9 +123,9 @@
         <div class="overflow-x-auto">
             <table class="min-w-[920px] w-full border-collapse text-sm">
                 <thead>
-                    <tr class="border-b border-slate-200 text-left text-xs font-medium text-slate-400">
-                        <th scope="col" class="px-5 py-3.5 font-medium">No Invoice</th>
-                        <th scope="col" class="px-4 py-3.5 font-medium">Pemilik Invoice</th>
+                    <tr class="divide-x divide-slate-100 border-b border-slate-200 text-left text-xs font-medium text-slate-400">
+                        <th scope="col" class="px-5 py-3.5 font-medium">Pemilik Invoice</th>
+                        <th scope="col" class="px-4 py-3.5 font-medium">No Invoice</th>
                         <th scope="col" class="px-4 py-3.5 font-medium">Periode</th>
                         <th scope="col" class="px-4 py-3.5 font-medium">Layanan</th>
                         <th scope="col" class="px-4 py-3.5 text-right font-medium">Total</th>
@@ -151,12 +144,8 @@
                                 ? 'bg-amber-50 text-amber-700 ring-amber-200'
                                 : 'bg-blue-50 text-blue-700 ring-blue-200';
                         @endphp
-                        <tr class="transition hover:bg-slate-50/70">
-                            <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-slate-900">
-                                {{ $invoice->no_tagihan }}
-                            </td>
-
-                            <td class="px-4 py-3.5">
+                        <tr class="divide-x divide-slate-100 transition hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-3">
                                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1 ring-inset {{ $avatarTint }}">
                                         {{ $initials }}
@@ -174,6 +163,10 @@
                                         @endif
                                     </div>
                                 </div>
+                            </td>
+
+                            <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-slate-900">
+                                {{ $invoice->no_tagihan }}
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-3.5">
@@ -204,10 +197,6 @@
                                            target="_blank" rel="noopener"
                                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
                                             Preview
-                                        </a>
-                                        <a href="{{ route('data-user.invoices.download', [$owner->id_user, $invoice->periode]) }}"
-                                           class="rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-medium text-blue-600 transition hover:bg-blue-50">
-                                            PDF
                                         </a>
                                         <a href="{{ route('data-user.invoices', $owner->id_user) }}"
                                            class="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700">

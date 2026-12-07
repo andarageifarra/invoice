@@ -67,18 +67,9 @@
                 Import
             </a>
 
-            <form method="GET" action="{{ route('data-user.export') }}" class="inline-flex items-center gap-1.5">
+            <form id="export-form" method="GET" action="{{ route('data-user.export') }}" class="inline-flex items-center gap-1.5">
                 @if ($activeArea !== '')
                     <input type="hidden" name="proyeksi_area" value="{{ $activeArea }}">
-                @endif
-                @if (($availablePeriods ?? collect())->isNotEmpty())
-                    <select name="periode" aria-label="Periode Export"
-                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
-                        <option value="">Semua Periode</option>
-                        @foreach ($availablePeriods as $periodOption)
-                            <option value="{{ $periodOption }}">{{ \App\Models\DataInvoice::periodeLabel($periodOption) }}</option>
-                        @endforeach
-                    </select>
                 @endif
                 <button type="submit"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
@@ -134,7 +125,7 @@
     </div>
 
     {{-- Kartu utama daftar pelanggan (putih bersih, garis tipis) --}}
-    <section class="rounded-xl border border-slate-200 bg-white">
+    <section>
         {{-- Header kartu: Tab area bergaris bawah (tanpa pil) + jumlah per halaman --}}
         <div class="flex flex-col gap-3 border-b border-slate-200 px-5 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <nav aria-label="Filter area" class="-mb-px flex items-center gap-6 overflow-x-auto">
@@ -156,28 +147,40 @@
                 @endforeach
             </nav>
 
-            <form method="GET" action="{{ route('data-user.index') }}" class="flex items-center gap-2 pb-3">
-                @if ($activeArea !== '')
-                    <input type="hidden" name="proyeksi_area" value="{{ $activeArea }}">
+            <div class="flex flex-wrap items-center gap-3 pb-3">
+                @if (($availablePeriods ?? collect())->isNotEmpty())
+                    <select form="export-form" name="periode" aria-label="Periode Export"
+                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
+                        <option value="">Semua Periode</option>
+                        @foreach ($availablePeriods as $periodOption)
+                            <option value="{{ $periodOption }}">{{ \App\Models\DataInvoice::periodeLabel($periodOption) }}</option>
+                        @endforeach
+                    </select>
                 @endif
-                @if ($q !== '')
-                    <input type="hidden" name="q" value="{{ $q }}">
-                @endif
-                <label for="per_page" class="text-xs text-slate-400">Baris</label>
-                <select id="per_page" name="per_page" onchange="this.form.submit()"
-                        class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
-                    @foreach ([10, 25, 50] as $limit)
-                        <option value="{{ $limit }}" @selected(($perPage ?? 10) === $limit)>{{ $limit }}</option>
-                    @endforeach
-                </select>
-            </form>
+
+                <form method="GET" action="{{ route('data-user.index') }}" class="flex items-center gap-2">
+                    @if ($activeArea !== '')
+                        <input type="hidden" name="proyeksi_area" value="{{ $activeArea }}">
+                    @endif
+                    @if ($q !== '')
+                        <input type="hidden" name="q" value="{{ $q }}">
+                    @endif
+                    <label for="per_page" class="text-xs text-slate-400">Baris</label>
+                    <select id="per_page" name="per_page" onchange="this.form.submit()"
+                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
+                        @foreach ([10, 25, 50] as $limit)
+                            <option value="{{ $limit }}" @selected(($perPage ?? 10) === $limit)>{{ $limit }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
         </div>
 
         {{-- Tabel putih bersih --}}
         <div class="overflow-x-auto">
             <table class="min-w-[860px] w-full border-collapse text-sm">
                 <thead>
-                    <tr class="border-b border-slate-200 text-left text-xs font-medium text-slate-400">
+                    <tr class="divide-x divide-slate-100 border-b border-slate-200 text-left text-xs font-medium text-slate-400">
                         <th scope="col" class="px-5 py-3.5 font-medium">Nama</th>
                         <th scope="col" class="px-4 py-3.5 font-medium">Layanan</th>
                         <th scope="col" class="px-4 py-3.5 font-medium">Alamat</th>
@@ -195,7 +198,7 @@
                                 ? 'bg-amber-50 text-amber-700 ring-amber-200'
                                 : 'bg-blue-50 text-blue-700 ring-blue-200';
                         @endphp
-                        <tr class="transition hover:bg-slate-50/70">
+                        <tr class="divide-x divide-slate-100 transition hover:bg-slate-50/70">
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-3">
                                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1 ring-inset {{ $avatarTint }}">
