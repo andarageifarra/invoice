@@ -1,4 +1,5 @@
 @php
+    $wizard = $wizard ?? false;
     // Kelas bersama supaya seluruh input konsisten.
     $inputBase = 'w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2';
     $inputOk = 'border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-blue-600/20';
@@ -12,10 +13,26 @@
     $cardIcon = 'flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600';
 @endphp
 
-<form method="POST" action="{{ $formAction }}" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+<form id="data-user-form" method="POST" action="{{ $formAction }}" @if ($wizard) novalidate @endif class="grid grid-cols-1 gap-6 lg:grid-cols-3">
     @csrf
     @if ($formMethod !== 'POST')
         @method($formMethod)
+    @endif
+
+    @if ($wizard)
+        <div class="lg:col-span-3">
+            <ol class="flex flex-wrap items-center gap-3 text-sm">
+                <li data-step-indicator="1" class="flex items-center gap-2">
+                    <span class="step-badge flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">1</span>
+                    <span class="step-label font-medium text-slate-900">Informasi Pelanggan</span>
+                </li>
+                <li aria-hidden="true" class="h-px w-6 bg-slate-200"></li>
+                <li data-step-indicator="2" class="flex items-center gap-2">
+                    <span class="step-badge flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-500">2</span>
+                    <span class="step-label font-medium text-slate-400">Paket Layanan</span>
+                </li>
+            </ol>
+        </div>
     @endif
 
     <div class="space-y-6 lg:col-span-2">
@@ -25,7 +42,7 @@
         </p>
 
         {{-- ================= INFORMASI PELANGGAN ================= --}}
-        <section class="{{ $cardClass }}">
+        <section class="{{ $cardClass }}" @if ($wizard) data-wizard-step="1" @endif>
             <div class="{{ $cardHeader }}">
                 <span class="{{ $cardIcon }}">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
@@ -69,16 +86,6 @@
                     @error('proyeksi_area')
                         <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
                     @enderror
-
-                    <div id="alamat-help-text" class="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                        <p class="mb-1.5 font-semibold text-slate-900">Ketentuan tiap area</p>
-                        <ul class="space-y-1.5">
-                            <li><span class="font-semibold text-slate-800">Celeste:</span> wajib blok, layanan Celeste-Net, buat &lt; Tgl 15 &amp; kirim Tgl 15 (WhatsApp).</li>
-                            <li><span class="font-semibold text-slate-800">Cijambe:</span> wajib blok, layanan UrbanLite, buat Akhir bulan &amp; kirim Tgl 1 (WhatsApp).</li>
-                            <li><span class="font-semibold text-slate-800">Retail:</span> rumah tanpa blok, bebas pilih layanan, buat &lt; Tgl 25 &amp; kirim Tgl 25 (WhatsApp &amp; Email).</li>
-                        </ul>
-                        <p class="mt-1.5 text-slate-500">Reminder dikirim H-3, H-2, dan H-1.</p>
-                    </div>
                 </div>
 
                 <div id="alamat-manual-wrapper" class="sm:col-span-2 {{ $isRetail ? '' : 'hidden' }}">
@@ -162,7 +169,7 @@
         </section>
 
         {{-- ================= PAKET LAYANAN & TAGIHAN ================= --}}
-        <section class="{{ $cardClass }}">
+        <section class="{{ $cardClass }}{{ $wizard ? ' hidden' : '' }}" @if ($wizard) data-wizard-step="2" @endif>
             <div class="{{ $cardHeader }}">
                 <span class="{{ $cardIcon }}">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
@@ -388,6 +395,45 @@
                 </div>
             </div>
         </section>
+
+        @if ($wizard)
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <button type="button" id="wizard-prev"
+                        class="hidden rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                    <span class="inline-flex items-center gap-2">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                        </svg>
+                        Kembali
+                    </span>
+                </button>
+
+                <div class="ml-auto flex items-center gap-2">
+                    <a href="{{ $cancelRoute }}"
+                       class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900">
+                        Batal
+                    </a>
+                    <button type="button" id="wizard-next"
+                            class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                        <span class="inline-flex items-center gap-2">
+                            Lanjut
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                            </svg>
+                        </span>
+                    </button>
+                    <button type="submit" id="wizard-submit"
+                            class="hidden rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                        <span class="inline-flex items-center gap-2">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                            </svg>
+                            {{ $submitLabel }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+        @endif
     </div>
 
     {{-- ================= SIDEBAR ================= --}}
@@ -420,19 +466,21 @@
                 </div>
             </div>
 
-            <div class="rounded-xl border border-slate-200 bg-white p-4">
-                <button type="submit"
-                        class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                    </svg>
-                    {{ $submitLabel }}
-                </button>
-                <a href="{{ $cancelRoute }}"
-                   class="mt-2 flex w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
-                    Batal
-                </a>
-            </div>
+            @if (! $wizard)
+                <div class="rounded-xl border border-slate-200 bg-white p-4">
+                    <button type="submit"
+                            class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                        {{ $submitLabel }}
+                    </button>
+                    <a href="{{ $cancelRoute }}"
+                       class="mt-2 flex w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                        Batal
+                    </a>
+                </div>
+            @endif
         </div>
     </aside>
 </form>
@@ -748,4 +796,117 @@
             }
         });
     </script>
+
+    @if ($wizard)
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const form = document.getElementById('data-user-form');
+                if (!form) {
+                    return;
+                }
+
+                const steps = Array.from(form.querySelectorAll('[data-wizard-step]'));
+                if (steps.length === 0) {
+                    return;
+                }
+
+                const indicators = Array.from(form.querySelectorAll('[data-step-indicator]'));
+                const prevBtn = document.getElementById('wizard-prev');
+                const nextBtn = document.getElementById('wizard-next');
+                const submitBtn = document.getElementById('wizard-submit');
+                const total = steps.length;
+                let current = 1;
+
+                const stepEl = (n) => steps.find((el) => Number(el.dataset.wizardStep) === n);
+
+                const firstInvalid = (container) => {
+                    if (!container) {
+                        return null;
+                    }
+
+                    const fields = container.querySelectorAll('input, select, textarea');
+                    for (const field of fields) {
+                        if (field.disabled || field.type === 'hidden') {
+                            continue;
+                        }
+                        if (!field.checkValidity()) {
+                            return field;
+                        }
+                    }
+
+                    return null;
+                };
+
+                const paint = () => {
+                    steps.forEach((el) => {
+                        el.classList.toggle('hidden', Number(el.dataset.wizardStep) !== current);
+                    });
+
+                    indicators.forEach((el) => {
+                        const n = Number(el.dataset.stepIndicator);
+                        const badge = el.querySelector('.step-badge');
+                        const label = el.querySelector('.step-label');
+                        const active = n === current;
+                        const done = n < current;
+
+                        if (badge) {
+                            badge.classList.toggle('bg-blue-600', active || done);
+                            badge.classList.toggle('text-white', active || done);
+                            badge.classList.toggle('bg-slate-100', !(active || done));
+                            badge.classList.toggle('text-slate-500', !(active || done));
+                        }
+                        if (label) {
+                            label.classList.toggle('text-slate-900', active);
+                            label.classList.toggle('text-slate-400', !active);
+                        }
+                    });
+
+                    prevBtn.classList.toggle('hidden', current === 1);
+                    nextBtn.classList.toggle('hidden', current === total);
+                    submitBtn.classList.toggle('hidden', current !== total);
+                };
+
+                nextBtn.addEventListener('click', function () {
+                    const invalid = firstInvalid(stepEl(current));
+                    if (invalid) {
+                        invalid.reportValidity();
+                        invalid.focus();
+                        return;
+                    }
+
+                    if (current < total) {
+                        current += 1;
+                        paint();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+
+                prevBtn.addEventListener('click', function () {
+                    if (current > 1) {
+                        current -= 1;
+                        paint();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+
+                form.addEventListener('submit', function (event) {
+                    for (let i = 1; i <= total; i++) {
+                        const invalid = firstInvalid(stepEl(i));
+                        if (invalid) {
+                            event.preventDefault();
+                            current = i;
+                            paint();
+                            requestAnimationFrame(function () {
+                                invalid.reportValidity();
+                                invalid.focus();
+                            });
+                            return;
+                        }
+                    }
+                });
+
+                paint();
+            });
+        </script>
+    @endif
 @endpush

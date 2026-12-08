@@ -504,17 +504,19 @@ class DataUserController extends Controller
     {
         $data = $this->normalizeForSave($request->validated());
 
-        DB::transaction(function () use ($data) {
+        $user = DB::transaction(function () use ($data) {
             $items = $data['items'] ?? [];
             unset($data['items']);
 
             $user = DataUser::create($data);
             $user->syncItems($items !== [] ? $items : $user->resolvedItems());
+
+            return $user;
         });
 
         return redirect()
-            ->route('data-user.index')
-            ->with('success', "Data pelanggan {$data['nama_pelanggan']} berhasil disimpan.");
+            ->route('data-user.show', $user->id_user)
+            ->with('success', "Data pelanggan {$user->nama_pelanggan} berhasil disimpan. Periksa kembali data berikut untuk memastikan sudah benar.");
     }
 
     public function update(StoreDataUserRequest $request, string $id): RedirectResponse

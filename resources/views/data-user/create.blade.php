@@ -43,6 +43,7 @@
     {{-- Form --}}
     @include('data-user._form', [
         'user' => null,
+        'wizard' => true,
         'formAction' => route('data-user.store'),
         'formMethod' => 'POST',
         'submitLabel' => 'Simpan Data User',

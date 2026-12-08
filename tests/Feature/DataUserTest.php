@@ -749,7 +749,7 @@ class DataUserTest extends TestCase
             'status_user' => 'aktif',
         ]);
 
-        $response->assertRedirect(route('data-user.index'));
+        $response->assertRedirect(route('data-user.show', '2026/DPI/12/0001'));
 
         $this->assertDatabaseHas('data_user', [
             'id_user' => '2026/DPI/12/0001',
@@ -805,7 +805,7 @@ class DataUserTest extends TestCase
             'harga_sat' => 300000,
             'ppn' => 33000,
             'status_user' => 'aktif',
-        ])->assertRedirect(route('data-user.index'));
+        ])->assertRedirect(route('data-user.show', '2026/DPI/12/0011'));
 
         $this->assertDatabaseHas('data_user', [
             'id_user' => '2026/DPI/12/0011',
@@ -853,7 +853,7 @@ class DataUserTest extends TestCase
             'harga_sat' => 400000,
             'ppn' => 44000,
             'status_user' => 'aktif',
-        ])->assertRedirect(route('data-user.index'));
+        ])->assertRedirect(route('data-user.show', '2026/DPI/12/0012'));
 
         $this->assertDatabaseHas('data_user', [
             'id_user' => '2026/DPI/12/0012',
@@ -902,7 +902,7 @@ class DataUserTest extends TestCase
             'status_user' => 'aktif',
         ]);
 
-        $response->assertRedirect(route('data-user.index'));
+        $response->assertRedirect(route('data-user.show', '2026/DPI/12/0099'));
 
         $this->assertDatabaseHas('data_user', [
             'id_user' => '2026/DPI/12/0099',
