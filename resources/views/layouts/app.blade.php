@@ -10,8 +10,24 @@
 <body class="min-h-screen bg-white text-slate-800 antialiased">
     @auth
         <div class="flex min-h-screen flex-col lg:flex-row">
+            <header class="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+                <a href="{{ route('data-user.index') }}" class="flex items-center gap-2.5">
+                    <img src="{{ asset('images/URBAN copy.png') }}" alt="Urban Access" class="h-7 w-auto object-contain">
+                    <img src="{{ asset('images/dipointer.png') }}" alt="Dipointer" class="h-6 w-auto object-contain">
+                </a>
+                <button id="sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Buka menu navigasi"
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <button id="sidebar-backdrop" type="button" aria-label="Tutup menu navigasi"
+                    class="fixed inset-0 z-40 hidden bg-slate-900/30 lg:hidden"></button>
+
             {{-- Sidebar kiri (dominan putih/abu sangat lembut dengan garis tipis) --}}
-            <aside class="group/sidebar flex w-full shrink-0 flex-col justify-between overflow-hidden border-b border-slate-200 bg-[#FAFAFA] transition-[width] duration-300 ease-in-out lg:w-[4.75rem] lg:hover:w-64 lg:border-b-0 lg:border-r">
+            <aside id="app-sidebar" class="group/sidebar fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-[#FAFAFA] transition-transform duration-200 ease-out lg:relative lg:inset-auto lg:z-auto lg:w-[4.75rem] lg:translate-x-0 lg:overflow-hidden lg:border-b-0 lg:hover:w-64 lg:hover:overflow-visible lg:border-r lg:transition-[width] lg:duration-300">
                 <div>
                     {{-- Logo Urban Access + Dipointer --}}
                     <div class="border-b border-slate-200 px-4 py-4">
@@ -158,5 +174,49 @@
     @endauth
 
     @stack('scripts')
+    @auth
+        <script>
+            (() => {
+                const toggle = document.getElementById('sidebar-toggle');
+                const sidebar = document.getElementById('app-sidebar');
+                const backdrop = document.getElementById('sidebar-backdrop');
+
+                if (!toggle || !sidebar || !backdrop) {
+                    return;
+                }
+
+                const closeSidebar = () => {
+                    sidebar.classList.add('-translate-x-full');
+                    backdrop.classList.add('hidden');
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.setAttribute('aria-label', 'Buka menu navigasi');
+                };
+
+                toggle.addEventListener('click', () => {
+                    const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+
+                    if (isExpanded) {
+                        closeSidebar();
+                        return;
+                    }
+
+                    sidebar.classList.remove('-translate-x-full');
+                    backdrop.classList.remove('hidden');
+                    toggle.setAttribute('aria-expanded', 'true');
+                    toggle.setAttribute('aria-label', 'Tutup menu navigasi');
+                });
+
+                backdrop.addEventListener('click', closeSidebar);
+                sidebar.querySelectorAll('nav a').forEach((link) => {
+                    link.addEventListener('click', closeSidebar);
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape') {
+                        closeSidebar();
+                    }
+                });
+            })();
+        </script>
+    @endauth
 </body>
 </html>
