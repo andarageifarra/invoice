@@ -1,58 +1,107 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Urban Access Invoice
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi internal untuk mengelola data pelanggan Urban Access dan proses penagihan invoice.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Login administrator untuk mengakses aplikasi.
+- Pengelolaan data pelanggan, termasuk tambah, lihat, ubah, dan hapus.
+- Impor serta ekspor data pelanggan melalui Excel.
+- Pembuatan invoice per pelanggan atau sekaligus berdasarkan area dan periode.
+- Pratinjau, unduh PDF, dan pembaruan status pembayaran invoice.
+- Navigasi responsif untuk layar desktop dan ponsel.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Teknologi
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3+
+- Laravel 13
+- MySQL
+- Vite 8, Tailwind CSS 4
+- Dompdf untuk dokumen PDF dan PhpSpreadsheet untuk file Excel
 
-## Learning Laravel
+## Persiapan
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Pastikan PHP, Composer, Node.js/npm, dan MySQL tersedia. Ekstensi PHP yang dibutuhkan Laravel, Dompdf, dan PhpSpreadsheet juga harus aktif.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Instalasi lokal
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Jalankan perintah berikut dari folder proyek. Contoh penyalinan `.env` menggunakan PowerShell:
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Sesuaikan koneksi database pada `.env` (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`). Setelah database dibuat, jalankan migrasi dan data awal:
 
-## Contributing
+```powershell
+php artisan migrate --seed
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Seeder membuat akun administrator awal `admin@urbanaccess.id` dengan kata sandi `password`. Ganti kata sandi awal sebelum aplikasi digunakan bersama atau dibuka ke jaringan.
 
-## Code of Conduct
+Pasang dan build aset frontend:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```powershell
+npm install
+npm run build
+```
 
-## Security Vulnerabilities
+Di PowerShell, jika kebijakan eksekusi memblokir `npm.ps1`, jalankan `npm.cmd install` dan `npm.cmd run build`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Jalankan server lokal:
 
-## License
+```powershell
+php artisan serve
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Buka alamat yang ditampilkan Artisan, biasanya `http://127.0.0.1:8000`, kemudian masuk dengan akun administrator.
+
+## Pengembangan frontend
+
+Jalankan Laravel dan Vite di terminal terpisah:
+
+```powershell
+php artisan serve
+```
+
+```powershell
+npm run dev
+```
+
+Untuk memakai hasil build, hentikan server Vite agar file `public/hot` tidak tertinggal, lalu jalankan `npm run build`.
+
+## Akses melalui devtunnel
+
+Untuk mengekspos server Laravel melalui tunnel, ikat server ke semua antarmuka jaringan dan port yang diteruskan tunnel. Contoh menggunakan port `8000`:
+
+```powershell
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Pastikan devtunnel meneruskan port `8000`. Untuk mode hasil build, jalankan `npm run build` dan pastikan `public/hot` tidak ada. Jika URL aplikasi berubah, sesuaikan `APP_URL` pada `.env`, kemudian bersihkan cache konfigurasi:
+
+```powershell
+php artisan optimize:clear
+```
+
+URL tunnel dapat berubah. Gunakan URL tunnel yang aktif saat mengatur `APP_URL`.
+
+## Pengujian
+
+Jalankan suite tes aplikasi dengan:
+
+```powershell
+php artisan test --compact
+```
+
+## Struktur utama
+
+- `app/Http/Controllers`: autentikasi dan alur pelanggan/invoice.
+- `app/Models`: model pelanggan, layanan, dan invoice.
+- `database/migrations`: struktur tabel.
+- `database/seeders`: akun awal dan katalog layanan.
+- `resources/views`: antarmuka Blade.
+- `resources/css` dan `resources/js`: aset frontend Vite.
+- `routes/web.php`: rute aplikasi.
