@@ -24,6 +24,9 @@
             <p class="mt-0.5 text-xs text-slate-500">
                 Menampilkan {{ $users->firstItem() ?? 0 }}&ndash;{{ $users->lastItem() ?? 0 }} dari {{ $users->total() }} pelanggan{{ $activeArea !== '' ? " (Area {$activeArea})" : '' }}
             </p>
+            <p class="mt-1 text-xs text-slate-500">
+                Tanggal: <time datetime="{{ now('Asia/Jakarta')->toDateString() }}">{{ now('Asia/Jakarta')->translatedFormat('d/m/Y') }}</time>
+            </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
