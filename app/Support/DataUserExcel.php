@@ -204,7 +204,7 @@ class DataUserExcel
     }
 
     /**
-     * @return array{created: int, updated: int, skipped: int, errors: array<int, string>}
+     * @return array{created: int, updated: int, skipped: int, settled: int, errors: array<int, string>}
      */
     public function import(UploadedFile $file): array
     {
@@ -226,6 +226,7 @@ class DataUserExcel
                 'created' => 0,
                 'updated' => 0,
                 'skipped' => 0,
+                'settled' => 0,
                 'errors' => ['Header tidak lengkap: '.implode(', ', $labels).'.'],
             ];
         }
@@ -243,8 +244,11 @@ class DataUserExcel
         $created = 0;
         $updated = 0;
         $skipped = 0;
+        $settled = 0;
         $errors = [];
         $seenIds = [];
+        $applicationDate = ApplicationDate::today();
+        $applicationPeriod = $applicationDate->format('Y-m');
 
         for ($row = $headerRow + 1; $row <= $highestRow; $row++) {
             $data = [];
@@ -357,7 +361,7 @@ class DataUserExcel
             $payload = $this->normalizeForSave($validator->validated(), $idUser);
 
             try {
-                DB::transaction(function () use ($existing, $payload) {
+                $wasSettled = DB::transaction(function () use ($existing, $payload, $applicationDate, $applicationPeriod): bool {
                     if ($existing) {
                         $existing->update($payload);
                         $savedUser = $existing->fresh();
@@ -374,7 +378,26 @@ class DataUserExcel
                     ]]);
 
                     DataInvoice::syncFromUser($savedUser->fresh('items'));
+
+                    $invoice = DataInvoice::query()
+                        ->where('no_tagihan', $savedUser->no_tagihan)
+                        ->firstOrFail();
+
+                    if ($invoice->periode < $applicationPeriod && $invoice->status_pembayaran !== 'lunas') {
+                        $invoice->update([
+                            'status_pembayaran' => 'lunas',
+                            'tgl_bayar' => $applicationDate->toDateString(),
+                        ]);
+
+                        return true;
+                    }
+
+                    return false;
                 });
+
+                if ($wasSettled) {
+                    $settled++;
+                }
 
                 $existing ? $updated++ : $created++;
             } catch (\Throwable $exception) {
@@ -389,6 +412,7 @@ class DataUserExcel
             'created' => $created,
             'updated' => $updated,
             'skipped' => $skipped,
+            'settled' => $settled,
             'errors' => $errors,
         ];
     }

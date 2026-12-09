@@ -7,3 +7,52 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Sidebar mengecil saat kursor tidak diarahkan, membesar saat di-hover (desktop saja). */
+@media (min-width: 1024px) {
+    .app-sidebar nav p,
+    .app-sidebar nav a > span,
+    .app-sidebar .sidebar-footer-hide,
+    .app-sidebar .brand-urban,
+    .app-sidebar .brand-subtitle {
+        display: none;
+    }
+
+    .app-sidebar:hover nav p,
+    .app-sidebar:hover .sidebar-footer-hide,
+    .app-sidebar:hover .brand-urban,
+    .app-sidebar:hover .brand-subtitle {
+        display: block;
+    }
+
+    .app-sidebar:hover nav a > span {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .app-sidebar nav a,
+    .app-sidebar .brand-link,
+    .app-sidebar .sidebar-footer {
+        justify-content: center;
+    }
+
+    .app-sidebar:hover nav a,
+    .app-sidebar:hover .brand-link,
+    .app-sidebar:hover .sidebar-footer {
+        justify-content: flex-start;
+    }
+
+    .app-sidebar .brand-wrap {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .app-sidebar:hover .brand-wrap {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .app-sidebar:hover .sidebar-footer {
+        justify-content: space-between;
+    }
+}

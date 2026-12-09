@@ -35,16 +35,24 @@
                 </svg>
                 Kembali ke Master Pelanggan
             </a>
-            <a href="{{ route('data-user.edit', $user->id_user) }}"
-               class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
-                Edit Data
-            </a>
-            <a href="{{ route('data-user.show', $user->id_user) }}"
-               class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
-                Info Akun
-            </a>
+            @unless ($user->trashed())
+                <a href="{{ route('data-user.edit', $user->id_user) }}"
+                   class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                    Edit Data
+                </a>
+                <a href="{{ route('data-user.show', $user->id_user) }}"
+                   class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                    Info Akun
+                </a>
+            @endunless
         </div>
     </header>
+
+    @if ($user->trashed())
+        <div role="status" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Akun pelanggan ini telah diarsipkan. Riwayat invoice tetap tersedia dan invoice baru tidak dapat dibuat.
+        </div>
+    @endif
 
     {{-- Ketentuan penagihan --}}
     @if ($billingRule)
@@ -107,7 +115,7 @@
                     $isDraft = $entry['type'] === 'draft';
                     $isLunas = $invoice?->is_lunas ?? false;
                     $dueDateCarbon = $invoice?->tgl_jatuh_tempo ?? \Illuminate\Support\Carbon::parse($draft['tgl_jatuh_tempo']);
-                    $daysUntilDue = (int) now()->startOfDay()->diffInDays($dueDateCarbon->copy()->startOfDay(), false);
+                    $daysUntilDue = (int) $applicationDate->diffInDays($dueDateCarbon->copy()->startOfDay(), false);
                     $reminderLabel = null;
                     if (! $isLunas && $daysUntilDue <= 3) {
                         $reminderLabel = $daysUntilDue > 0

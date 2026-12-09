@@ -6,9 +6,12 @@ use App\Support\Terbilang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DataUser extends Model
 {
+    use SoftDeletes;
+
     public const AREA_DEFAULT_SERVICE = [
         'Cijambe' => 'UrbanLite',
         'Celeste' => 'Celeste-Net',
