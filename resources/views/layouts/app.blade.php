@@ -15,11 +15,13 @@
                 <div class="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
                     {{-- Logo Urban Access + Dipointer --}}
                     <div class="brand-wrap border-b border-slate-200 px-5 py-4">
-                        <a href="{{ route('data-user.index') }}" class="brand-link flex items-center gap-2.5 focus:outline-none">
-                            <img src="{{ asset('images/URBAN copy.png') }}" alt="Urban Access" class="brand-urban h-8 w-auto object-contain">
-                            <img src="{{ asset('images/dipointer.png') }}" alt="Dipointer" class="h-7 w-auto object-contain">
+                        <a href="{{ route('dashboard') }}" aria-label="Kembali ke Dashboard Urban Access dan Dipointer" class="brand-link flex flex-col items-start gap-1.5 focus:outline-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-blue-500">
+                            <span class="flex items-center gap-2.5">
+                                <img src="{{ asset('images/URBAN copy.png') }}" alt="Urban Access" class="brand-urban h-8 w-auto object-contain">
+                                <img src="{{ asset('images/dipointer.png') }}" alt="Dipointer" class="h-7 w-auto object-contain">
+                            </span>
+                            <span class="brand-subtitle text-[11px] font-medium text-slate-500">Urban Access &middot; PT. DPI</span>
                         </a>
-                        <p class="brand-subtitle mt-1.5 text-[11px] font-medium text-slate-500">Urban Access &middot; PT. DPI</p>
                     </div>
 
                     {{-- Menu utama --}}
@@ -27,6 +29,18 @@
                         <div>
                             <p class="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu Utama</p>
                             <div class="space-y-1">
+                                <a href="{{ route('dashboard') }}"
+                                   @if (request()->routeIs('dashboard')) aria-current="page" @endif
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'border border-slate-200 bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
+                                    <svg class="h-4 w-4 {{ request()->routeIs('dashboard') ? 'text-blue-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75h6.75v6.75H3.75V3.75Zm10.5 0h6.75v6.75h-6.75V3.75Zm-10.5 10.5h6.75v6.75H3.75v-6.75Zm10.5 0h6.75v6.75h-6.75v-6.75Z" />
+                                    </svg>
+                                    <span>Dashboard</span>
+                                    @if (request()->routeIs('dashboard'))
+                                        <span class="ml-auto h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                                    @endif
+                                </a>
+
                                 <a href="{{ route('data-user.index') }}"
                                    @if (request()->routeIs('data-user.index') || request()->routeIs('data-user.show') || request()->routeIs('data-user.edit') || request()->routeIs('data-user.invoices*')) aria-current="page" @endif
                                    class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition {{ (request()->routeIs('data-user.index') || request()->routeIs('data-user.show') || request()->routeIs('data-user.edit') || request()->routeIs('data-user.invoices*')) ? 'border border-slate-200 bg-white font-semibold text-slate-900 shadow-xs' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900' }}">
@@ -148,7 +162,7 @@
             </aside>
 
             {{-- Area konten utama --}}
-            <div class="relative flex min-w-0 flex-1 flex-col overflow-x-hidden bg-white">
+            <div class="relative flex min-w-0 flex-1 flex-col overflow-x-hidden {{ request()->routeIs('dashboard') ? 'bg-[#F8F9FA]' : 'bg-white' }}">
                 <img src="{{ asset('images/corner-ornament.png') }}"
                      alt=""
                      aria-hidden="true"

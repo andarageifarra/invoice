@@ -6,6 +6,7 @@ use App\Models\DataInvoice;
 use App\Models\DataLayanan;
 use App\Models\DataUser;
 use App\Models\User;
+use App\Support\ApplicationDate;
 use App\Support\DataUserExcel;
 use Database\Seeders\DataLayananSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +69,48 @@ class DataUserTest extends TestCase
             ->assertSee($layanan->nama_layanan)
             ->assertSee('Info Akun')
             ->assertSee('Riwayat Invoice');
+    }
+
+    public function test_dashboard_shows_area_filtered_invoice_totals_and_billing_status(): void
+    {
+        ApplicationDate::set('2026-12-09');
+
+        $cijambeCustomer = $this->createCustomer();
+        $overdueInvoice = $this->createInvoiceForTest(
+            $cijambeCustomer,
+            '2026-12',
+            'INV/2026/12/0001',
+        );
+        $overdueInvoice->update(['tgl_jatuh_tempo' => '2026-12-08']);
+
+        $retailCustomer = $this->createCustomer([
+            'id_user' => '2026/DPI/12/0002',
+            'no_tagihan' => 'INV/2026/12/0002',
+            'proyeksi_area' => 'Retail',
+            'nama_pelanggan' => 'Pelanggan Retail',
+        ]);
+        $this->createInvoiceForTest(
+            $retailCustomer,
+            '2026-12',
+            'INV/2026/12/0002',
+            'lunas',
+        );
+
+        $this->get(route('dashboard', [
+            'proyeksi_area' => 'Cijambe',
+            'periode' => '2026-12',
+        ]))
+            ->assertOk()
+            ->assertSee('Dashboard')
+            ->assertSee('datetime="2026-12-09"', false)
+            ->assertSee('Budi Santoso')
+            ->assertDontSee('Pelanggan Retail')
+            ->assertSee('Rp 135.135')
+            ->assertSee('Rp 150.000')
+            ->assertSee('Rp 14.865')
+            ->assertSee('Jatuh tempo')
+            ->assertSee('H-3')
+            ->assertSee('Jadwal Penagihan');
     }
 
     public function test_application_date_can_be_changed_and_drives_invoice_periods(): void

@@ -33,7 +33,7 @@ class AuthTest extends TestCase
         $this->post(route('login'), [
             'email' => 'admin@urbanaccess.id',
             'password' => 'password',
-        ])->assertRedirect(route('data-user.index'));
+        ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticated();
 
