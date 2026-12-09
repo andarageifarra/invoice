@@ -308,17 +308,20 @@
 <body>
     @if (! ($printMode ?? false))
         <div class="toolbar">
-            <a href="{{ route('pengajuan.documents.show', array_filter(['pengajuanDokumen' => $document, 'minggu' => $minggu])) }}">&larr; Kembali ke Pengajuan #{{ $nomorPengajuan }}</a>
+            <a href="{{ route('pengajuan.documents.show', array_filter(['pengajuanDokumen' => $document, 'minggu' => $minggu, 'riwayat' => $fromHistory ? 1 : null])) }}">&larr; Kembali ke Pengajuan #{{ $nomorPengajuan }}</a>
             <form class="date-form" method="GET" action="{{ route('pengajuan.pdf.preview') }}">
                 <input type="hidden" name="dokumen_id" value="{{ $document->id }}">
                 @if ($minggu !== null)
                     <input type="hidden" name="minggu" value="{{ $minggu }}">
                 @endif
+                @if ($fromHistory)
+                    <input type="hidden" name="riwayat" value="1">
+                @endif
                 <label for="tanggal-pengajuan">Tanggal dokumen</label>
                 <input id="tanggal-pengajuan" type="date" name="tanggal" value="{{ $tanggal->format('Y-m-d') }}" required>
                 <button type="submit">Terapkan</button>
             </form>
-            <a href="{{ route('pengajuan.pdf.download', array_filter(['dokumen_id' => $document->id, 'minggu' => $minggu, 'tanggal' => $tanggal->toDateString()])) }}">Unduh PDF</a>
+            <a href="{{ route('pengajuan.pdf.download', array_filter(['dokumen_id' => $document->id, 'minggu' => $minggu, 'riwayat' => $fromHistory ? 1 : null, 'tanggal' => $tanggal->toDateString()])) }}">Unduh PDF</a>
         </div>
     @endif
 

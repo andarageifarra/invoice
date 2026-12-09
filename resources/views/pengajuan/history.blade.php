@@ -37,7 +37,7 @@
             @php
                 $periodLabel = \App\Models\DataInvoice::periodeLabel($period->periode);
             @endphp
-            <a href="{{ route('pengajuan.index', ['periode' => $period->periode]) }}"
+            <a href="{{ route('pengajuan.index', ['periode' => $period->periode, 'riwayat' => 1]) }}"
                     aria-label="Buka daftar pengajuan {{ $periodLabel }}"
                     class="group relative mt-3 block min-h-[190px] w-full rounded-[20px] text-left transition-transform hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-4">
                 <span aria-hidden="true"

@@ -21,14 +21,25 @@ use RuntimeException;
 
 class PengajuanController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $periode = $this->resolvePeriode($request->query('periode'));
+        $isHistoryView = $request->boolean('riwayat');
 
-        $documents = PengajuanDokumen::query()
+        if (! $isHistoryView) {
+            $document = $this->findOrCreateDraft($periode);
+
+            return redirect()->route('pengajuan.documents.show', $document);
+        }
+
+        $documentQuery = PengajuanDokumen::query()
             ->where('periode', $periode)
             ->withCount('items')
-            ->withSum('items', 'nominal')
+            ->withSum('items', 'nominal');
+
+        $documentQuery->whereNotNull('generated_at');
+
+        $documents = $documentQuery
             ->orderByDesc('nomor')
             ->get();
 
@@ -71,20 +82,7 @@ class PengajuanController extends Controller
             'periode' => ['required', 'date_format:Y-m'],
         ]);
 
-        $periode = $validated['periode'];
-        $document = DB::transaction(function () use ($periode): PengajuanDokumen {
-            $latestDocument = PengajuanDokumen::query()
-                ->where('periode', $periode)
-                ->orderByDesc('nomor')
-                ->lockForUpdate()
-                ->first();
-            $number = ($latestDocument?->nomor ?? 0) + 1;
-
-            return PengajuanDokumen::create([
-                'periode' => $periode,
-                'nomor' => $number,
-            ]);
-        });
+        $document = $this->createDocument($validated['periode']);
 
         return redirect()
             ->route('pengajuan.documents.show', $document)
@@ -94,6 +92,7 @@ class PengajuanController extends Controller
     public function showDocument(Request $request, PengajuanDokumen $pengajuanDokumen): View
     {
         $minggu = $this->resolveMinggu($request->query('minggu'));
+        $fromHistory = $request->boolean('riwayat');
         $allItems = $pengajuanDokumen->items()
             ->orderBy('minggu')
             ->orderBy('id')
@@ -119,10 +118,11 @@ class PengajuanController extends Controller
             'totalNominal' => (float) $items->sum('nominal'),
             'periodHasItems' => $allItems->isNotEmpty(),
             'isGenerated' => $pengajuanDokumen->generated_at !== null,
+            'fromHistory' => $fromHistory,
         ]);
     }
 
-    public function generate(PengajuanDokumen $pengajuanDokumen): RedirectResponse
+    public function generate(Request $request, PengajuanDokumen $pengajuanDokumen): RedirectResponse
     {
         $result = DB::transaction(function () use ($pengajuanDokumen): string {
             $document = PengajuanDokumen::query()
@@ -137,23 +137,30 @@ class PengajuanController extends Controller
                 return 'empty';
             }
 
-            $document->update(['generated_at' => now()]);
+            $document->forceFill(['generated_at' => now()])->save();
 
             return 'finalized';
         });
+        $minggu = $this->resolveMinggu($request->query('minggu'));
+        $fromHistory = $request->boolean('riwayat');
+        $redirectParams = array_filter([
+            'pengajuanDokumen' => $pengajuanDokumen,
+            'minggu' => $minggu,
+            'riwayat' => $fromHistory ? 1 : null,
+        ], fn ($value) => $value !== null);
 
         if ($result === 'empty') {
             return redirect()
-                ->route('pengajuan.documents.show', $pengajuanDokumen)
+                ->route('pengajuan.documents.show', $redirectParams)
                 ->with('error', 'Tambahkan minimal satu item sebelum generate pengajuan.');
         }
 
         if ($result === 'generated') {
-            return $this->redirectToLockedDocument($pengajuanDokumen);
+            return $this->redirectToLockedDocument($pengajuanDokumen, $minggu, $fromHistory);
         }
 
         return redirect()
-            ->route('pengajuan.documents.show', $pengajuanDokumen)
+            ->route('pengajuan.documents.show', $redirectParams)
             ->with('success', "Pengajuan #{$pengajuanDokumen->nomor} berhasil digenerate dan dikunci.");
     }
 
@@ -339,7 +346,7 @@ class PengajuanController extends Controller
     }
 
     /**
-     * @return array{document: PengajuanDokumen, nomorPengajuan: int, periode: string, periodeLabel: string, minggu: ?int, tanggal: Carbon, items: Collection<int, Pengajuan>, totalNominal: float, terbilang: string}
+     * @return array{document: PengajuanDokumen, nomorPengajuan: int, periode: string, periodeLabel: string, minggu: ?int, fromHistory: bool, tanggal: Carbon, items: Collection<int, Pengajuan>, totalNominal: float, terbilang: string}
      */
     private function buildPdfData(Request $request): array
     {
@@ -366,6 +373,7 @@ class PengajuanController extends Controller
             'periode' => $periode,
             'periodeLabel' => DataInvoice::periodeLabel($periode),
             'minggu' => $minggu,
+            'fromHistory' => $request->boolean('riwayat'),
             'tanggal' => $tanggal,
             'items' => $items,
             'totalNominal' => $totalNominal,
@@ -393,12 +401,58 @@ class PengajuanController extends Controller
         return ($minggu >= 1 && $minggu <= 4) ? $minggu : null;
     }
 
-    private function redirectToLockedDocument(PengajuanDokumen $document, ?int $minggu = null): RedirectResponse
+    private function findOrCreateDraft(string $periode): PengajuanDokumen
     {
+        return DB::transaction(function () use ($periode): PengajuanDokumen {
+            $documents = PengajuanDokumen::query()
+                ->where('periode', $periode)
+                ->orderByDesc('nomor')
+                ->lockForUpdate()
+                ->get();
+            $draft = $documents->first(
+                fn (PengajuanDokumen $document): bool => $document->generated_at === null,
+            );
+
+            if ($draft !== null) {
+                return $draft;
+            }
+
+            $number = ($documents->first()?->nomor ?? 0) + 1;
+
+            return PengajuanDokumen::create([
+                'periode' => $periode,
+                'nomor' => $number,
+            ]);
+        });
+    }
+
+    private function createDocument(string $periode): PengajuanDokumen
+    {
+        return DB::transaction(function () use ($periode): PengajuanDokumen {
+            $latestDocument = PengajuanDokumen::query()
+                ->where('periode', $periode)
+                ->orderByDesc('nomor')
+                ->lockForUpdate()
+                ->first();
+            $number = ($latestDocument?->nomor ?? 0) + 1;
+
+            return PengajuanDokumen::create([
+                'periode' => $periode,
+                'nomor' => $number,
+            ]);
+        });
+    }
+
+    private function redirectToLockedDocument(
+        PengajuanDokumen $document,
+        ?int $minggu = null,
+        bool $fromHistory = false,
+    ): RedirectResponse {
         return redirect()
             ->route('pengajuan.documents.show', array_filter([
                 'pengajuanDokumen' => $document,
                 'minggu' => $minggu,
+                'riwayat' => $fromHistory ? 1 : null,
             ], fn ($value) => $value !== null))
             ->with('error', "Pengajuan #{$document->nomor} sudah digenerate dan tidak dapat diubah.");
     }

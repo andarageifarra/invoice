@@ -37,7 +37,7 @@
                     Terkunci
                 </span>
             @elseif ($periodHasItems)
-                <form method="POST" action="{{ route('pengajuan.documents.generate', $document) }}" class="inline"
+                <form method="POST" action="{{ route('pengajuan.documents.generate', array_filter(['pengajuanDokumen' => $document, 'minggu' => $minggu, 'riwayat' => $fromHistory ? 1 : null])) }}" class="inline"
                       onsubmit="return confirm('Generate dan kunci Pengajuan #{{ $document->nomor }}? Setelah digenerate, item tidak dapat diubah.');">
                     @csrf
                     <button type="submit"
@@ -50,7 +50,7 @@
             @endif
 
             @if ($items->isNotEmpty())
-                <a href="{{ route('pengajuan.pdf.preview', array_filter(['dokumen_id' => $document->id, 'minggu' => $minggu])) }}"
+                <a href="{{ route('pengajuan.pdf.preview', array_filter(['dokumen_id' => $document->id, 'minggu' => $minggu, 'riwayat' => $fromHistory ? 1 : null])) }}"
                    target="_blank" rel="noopener"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
                     Preview PDF
@@ -61,10 +61,32 @@
                 </span>
             @endif
 
-            <a href="{{ route('pengajuan.index', ['periode' => $periode]) }}"
-               class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
-                Kembali ke bulan
-            </a>
+            @if ($fromHistory)
+                <a href="{{ route('pengajuan.index', ['periode' => $periode, 'riwayat' => 1]) }}"
+                   class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+                    Kembali ke bulan
+                </a>
+            @else
+                <form method="GET" action="{{ route('pengajuan.index') }}" class="inline-flex items-center">
+                    <input type="month" name="periode" value="{{ $periode }}" onchange="this.form.submit()"
+                           aria-label="Buka periode pengajuan"
+                           class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
+                </form>
+
+                <form method="POST" action="{{ route('pengajuan.documents.store') }}">
+                    @csrf
+                    <input type="hidden" name="periode" value="{{ $periode }}">
+                    <button type="submit"
+                            class="inline-flex items-center rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                        + Pengajuan Baru
+                    </button>
+                </form>
+
+                <a href="{{ route('pengajuan.history') }}"
+                   class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+                    Riwayat
+                </a>
+            @endif
         </div>
     </div>
 
@@ -146,6 +168,7 @@
                         $tabParams = array_filter([
                             'pengajuanDokumen' => $document,
                             'minggu' => $tabKey,
+                            'riwayat' => $fromHistory ? 1 : null,
                         ], fn ($v) => $v !== null);
                     @endphp
                     <a href="{{ route('pengajuan.documents.show', $tabParams) }}"

@@ -21,9 +21,6 @@
     <div class="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <h1 class="text-xl font-semibold tracking-tight text-slate-900">Master Pelanggan</h1>
-            <p class="mt-0.5 text-xs text-slate-500">
-                Menampilkan {{ $users->firstItem() ?? 0 }}&ndash;{{ $users->lastItem() ?? 0 }} dari {{ $users->total() }} pelanggan{{ $activeArea !== '' ? " (Area {$activeArea})" : '' }}
-            </p>
             <p class="mt-1 text-xs text-slate-500">
                 Tanggal aplikasi:
                 <time datetime="{{ $applicationDate->toDateString() }}">{{ $applicationDate->format('d/m/Y') }}</time>
@@ -32,7 +29,7 @@
                 <form method="POST" action="{{ route('data-user.application-date.update') }}" class="flex flex-wrap items-center gap-2">
                     @csrf
                     @method('PUT')
-                    <label for="application-date" class="text-xs text-slate-500">Atur tanggal acuan</label>
+                    <label for="application-date" class="text-xs text-slate-500">Atur tanggal</label>
                     <input id="application-date" type="date" name="tanggal" value="{{ $applicationDate->toDateString() }}" required
                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
                     <button type="submit"
