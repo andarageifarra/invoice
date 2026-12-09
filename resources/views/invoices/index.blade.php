@@ -208,10 +208,6 @@
                                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
                                             Preview
                                         </a>
-                                        <a href="{{ route('data-user.invoices', $owner->id_user) }}"
-                                           class="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700">
-                                            Detail
-                                        </a>
                                     </div>
                                 @endif
                             </td>
