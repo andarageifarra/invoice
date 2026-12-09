@@ -26,15 +26,19 @@ class PengajuanTest extends TestCase
         $this->assertFalse(Schema::hasColumn('pengajuan', 'keterangan'));
 
         $this->get(route('pengajuan.index', ['periode' => '2026-12']))
-            ->assertOk()
-            ->assertSee('Buat Pengajuan Baru')
-            ->assertSee('Belum ada dokumen pengajuan untuk Desember 2026')
-            ->assertDontSee('ATK');
-
-        $this->post(route('pengajuan.documents.store'), ['periode' => '2026-12'])
             ->assertRedirect(route('pengajuan.documents.show', ['pengajuanDokumen' => 1]));
 
         $firstDocument = PengajuanDokumen::where('periode', '2026-12')->where('nomor', 1)->firstOrFail();
+        $this->get(route('pengajuan.documents.show', $firstDocument))
+            ->assertOk()
+            ->assertSee('Nama Pengajuan')
+            ->assertSee('Pengajuan #1')
+            ->assertDontSee('Belum ada dokumen pengajuan');
+
+        $this->get(route('pengajuan.index', ['periode' => '2026-12']))
+            ->assertRedirect(route('pengajuan.documents.show', $firstDocument));
+        $this->assertDatabaseCount('pengajuan_dokumen', 1);
+
         $this->post(route('pengajuan.documents.items.store', $firstDocument), [
             'minggu' => 1,
             'nama_item' => 'Pembelian Kabel',
@@ -62,13 +66,27 @@ class PengajuanTest extends TestCase
             ->assertSee('250.000')
             ->assertSee('Pengajuan #1');
 
-        $this->post(route('pengajuan.documents.generate', $firstDocument))
-            ->assertRedirect(route('pengajuan.documents.show', $firstDocument))
+        $this->post(route('pengajuan.documents.generate', [
+            'pengajuanDokumen' => $firstDocument,
+            'minggu' => 1,
+        ]))
+            ->assertRedirect(route('pengajuan.documents.show', [
+                'pengajuanDokumen' => $firstDocument,
+                'minggu' => 1,
+            ]))
             ->assertSessionHas('success', 'Pengajuan #1 berhasil digenerate dan dikunci.');
 
         $firstDocument->refresh();
         $this->assertNotNull($firstDocument->generated_at);
         $this->assertNull($secondDocument->fresh()->generated_at);
+
+        $this->get(route('pengajuan.documents.show', [
+            'pengajuanDokumen' => $firstDocument,
+            'minggu' => 1,
+        ]))
+            ->assertOk()
+            ->assertSee('Pembelian Kabel')
+            ->assertSee('Terkunci');
 
         $this->patch(route('pengajuan.update', $firstItem->id), [
             'nominal' => 300000,
@@ -99,7 +117,7 @@ class PengajuanTest extends TestCase
         $this->assertDatabaseCount('pengajuan_dokumen', 2);
         $this->assertDatabaseCount('pengajuan', 2);
 
-        $this->get(route('pengajuan.index', ['periode' => '2026-12']))
+        $this->get(route('pengajuan.index', ['periode' => '2026-12', 'riwayat' => 1]))
             ->assertOk()
             ->assertSee('Pengajuan #1')
             ->assertSee('Pengajuan #2')
@@ -109,7 +127,7 @@ class PengajuanTest extends TestCase
             ->assertOk()
             ->assertSee('Desember 2026')
             ->assertSee('2 pengajuan')
-            ->assertSee('href="'.route('pengajuan.index', ['periode' => '2026-12']).'"', false);
+            ->assertSee('href="'.route('pengajuan.index', ['periode' => '2026-12', 'riwayat' => 1]).'"', false);
     }
 
     public function test_history_groups_generated_documents_by_period_and_omits_drafts(): void
@@ -128,7 +146,7 @@ class PengajuanTest extends TestCase
             'nominal' => 175000,
         ]);
 
-        $this->createDocument('2026-12', 2);
+        $draftDocument = $this->createDocument('2026-12', 2);
 
         $this->get(route('pengajuan.history'))
             ->assertOk()
@@ -136,13 +154,27 @@ class PengajuanTest extends TestCase
             ->assertSee('Desember 2026')
             ->assertSee('1 pengajuan')
             ->assertDontSee('Oktober 2026')
-            ->assertSee('href="'.route('pengajuan.index', ['periode' => '2026-12']).'"', false);
+            ->assertSee('href="'.route('pengajuan.index', ['periode' => '2026-12', 'riwayat' => 1]).'"', false);
 
         $this->get(route('pengajuan.index', ['periode' => '2026-12']))
+            ->assertRedirect(route('pengajuan.documents.show', $draftDocument));
+        $this->get(route('pengajuan.documents.show', $draftDocument))
+            ->assertOk()
+            ->assertSee('Draft');
+
+        $this->get(route('pengajuan.index', ['periode' => '2026-12', 'riwayat' => 1]))
             ->assertOk()
             ->assertSee('Pengajuan #1')
-            ->assertSee('Pengajuan #2')
-            ->assertSee('Draft · Masih dapat diubah');
+            ->assertDontSee('Pengajuan #2')
+            ->assertSee('Kembali ke Riwayat');
+
+        $this->get(route('pengajuan.documents.show', [
+            'pengajuanDokumen' => $decemberDocument,
+            'riwayat' => 1,
+        ]))
+            ->assertOk()
+            ->assertSee('Biaya Perjalanan Desember')
+            ->assertSee('href="'.route('pengajuan.index', ['periode' => '2026-12', 'riwayat' => 1]).'"', false);
     }
 
     public function test_draft_document_items_can_be_updated_deleted_and_exported_as_pdf(): void
@@ -172,7 +204,10 @@ class PengajuanTest extends TestCase
 
         $this->get(route('pengajuan.documents.show', $document))
             ->assertOk()
-            ->assertSee('href="'.route('pengajuan.index', ['periode' => '2026-12']).'"', false)
+            ->assertSee('action="'.route('pengajuan.documents.store').'"', false)
+            ->assertSee('Pengajuan Baru')
+            ->assertSee('aria-label="Buka periode pengajuan"', false)
+            ->assertSee('href="'.route('pengajuan.history').'"', false)
             ->assertSee(route('pengajuan.pdf.preview', ['dokumen_id' => $document->id]), false)
             ->assertDontSee('name="status"', false)
             ->assertSee('name="jumlah"', false)
