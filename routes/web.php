@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DataUserController;
+use App\Http\Controllers\PengajuanController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -23,6 +24,32 @@ Route::middleware('auth')->group(function () {
     Route::get('invoices', [DataUserController::class, 'allInvoices'])
         ->name('invoices.index');
 
+    Route::get('pengajuan', [PengajuanController::class, 'index'])
+        ->name('pengajuan.index');
+    Route::get('pengajuan/riwayat', [PengajuanController::class, 'history'])
+        ->name('pengajuan.history');
+    Route::post('pengajuan/documents', [PengajuanController::class, 'storeDocument'])
+        ->name('pengajuan.documents.store');
+    Route::get('pengajuan/documents/{pengajuanDokumen}', [PengajuanController::class, 'showDocument'])
+        ->whereNumber('pengajuanDokumen')
+        ->name('pengajuan.documents.show');
+    Route::post('pengajuan/documents/{pengajuanDokumen}/items', [PengajuanController::class, 'store'])
+        ->whereNumber('pengajuanDokumen')
+        ->name('pengajuan.documents.items.store');
+    Route::post('pengajuan/documents/{pengajuanDokumen}/generate', [PengajuanController::class, 'generate'])
+        ->whereNumber('pengajuanDokumen')
+        ->name('pengajuan.documents.generate');
+    Route::patch('pengajuan/items/{pengajuan}', [PengajuanController::class, 'update'])
+        ->whereNumber('pengajuan')
+        ->name('pengajuan.update');
+    Route::delete('pengajuan/items/{pengajuan}', [PengajuanController::class, 'destroy'])
+        ->whereNumber('pengajuan')
+        ->name('pengajuan.destroy');
+    Route::get('pengajuan/pdf/preview', [PengajuanController::class, 'previewPdf'])
+        ->name('pengajuan.pdf.preview');
+    Route::get('pengajuan/pdf/download', [PengajuanController::class, 'downloadPdf'])
+        ->name('pengajuan.pdf.download');
+
     Route::get('data-user/export', [DataUserController::class, 'exportExcel'])
         ->name('data-user.export');
 
@@ -32,8 +59,15 @@ Route::middleware('auth')->group(function () {
     Route::post('data-user/import', [DataUserController::class, 'importExcel'])
         ->name('data-user.import.store');
 
+    Route::put('data-user/application-date', [DataUserController::class, 'updateApplicationDate'])
+        ->name('data-user.application-date.update');
+    Route::delete('data-user/application-date', [DataUserController::class, 'resetApplicationDate'])
+        ->name('data-user.application-date.reset');
+
     Route::post('data-user/generate-invoices', [DataUserController::class, 'bulkGenerateInvoices'])
         ->name('data-user.invoices.bulk-generate');
+    Route::post('data-user/settle-invoices', [DataUserController::class, 'bulkSettleInvoices'])
+        ->name('data-user.invoices.bulk-settle');
 
     Route::get('data-user/{id}/edit', [DataUserController::class, 'edit'])
         ->where('id', '.*')

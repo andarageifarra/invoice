@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ApplicationDate;
 use App\Support\Terbilang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,7 +41,7 @@ class DataInvoice extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(DataUser::class, 'id_user', 'id_user');
+        return $this->belongsTo(DataUser::class, 'id_user', 'id_user')->withTrashed();
     }
 
     public function items(): HasMany
@@ -182,12 +183,12 @@ class DataInvoice extends Model
 
     public function getIsPastAttribute(): bool
     {
-        return $this->periode < now()->format('Y-m');
+        return $this->periode < ApplicationDate::today()->format('Y-m');
     }
 
     public function getIsActiveAttribute(): bool
     {
-        return $this->periode === now()->format('Y-m');
+        return $this->periode === ApplicationDate::today()->format('Y-m');
     }
 
     public static function periodeLabel(string $periode): string

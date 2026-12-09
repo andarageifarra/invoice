@@ -70,6 +70,122 @@ class DataUserTest extends TestCase
             ->assertSee('Riwayat Invoice');
     }
 
+    public function test_application_date_can_be_changed_and_drives_invoice_periods(): void
+    {
+        $user = $this->createCustomer();
+
+        $this->put(route('data-user.application-date.update'), [
+            'tanggal' => '2027-01-09',
+        ])
+            ->assertRedirect(route('data-user.index'))
+            ->assertSessionHas('success', 'Tanggal acuan aplikasi berhasil diperbarui.');
+
+        $this->get(route('data-user.index', ['proyeksi_area' => 'Cijambe']))
+            ->assertOk()
+            ->assertSee('datetime="2027-01-09"', false)
+            ->assertSee('value="2027-01-09"', false)
+            ->assertSee('value="2027-01"', false)
+            ->assertSee('Gunakan tanggal lokal');
+
+        $this->post(route('data-user.invoices.store', $user->id_user))
+            ->assertRedirect(route('data-user.invoices', $user->id_user));
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_user' => $user->id_user,
+            'periode' => '2027-01',
+        ]);
+
+        $this->delete(route('data-user.application-date.reset'))
+            ->assertRedirect(route('data-user.index'));
+
+        $this->assertDatabaseMissing('application_settings', [
+            'setting_key' => 'application_date',
+        ]);
+    }
+
+    public function test_application_date_rejects_invalid_calendar_dates(): void
+    {
+        $this->put(route('data-user.application-date.update'), [
+            'tanggal' => '2027-02-30',
+        ])->assertSessionHasErrors('tanggal');
+
+        $this->assertDatabaseMissing('application_settings', [
+            'setting_key' => 'application_date',
+        ]);
+    }
+
+    public function test_bulk_settle_marks_only_unpaid_invoices_for_the_area_and_application_period(): void
+    {
+        $this->put(route('data-user.application-date.update'), [
+            'tanggal' => '2027-01-09',
+        ]);
+
+        $cijambeUser = $this->createCustomer();
+        $retailUser = $this->createCustomer([
+            'id_user' => '2026/DPI/12/0002',
+            'no_tagihan' => 'INV/2026/12/0002',
+            'proyeksi_area' => 'Retail',
+            'nama_pelanggan' => 'Pelanggan Retail',
+        ]);
+
+        $this->get(route('data-user.index', ['proyeksi_area' => 'Cijambe']))
+            ->assertOk()
+            ->assertSee('Lunaskan Semua');
+        $this->get(route('data-user.index'))
+            ->assertOk()
+            ->assertDontSee('Lunaskan Semua');
+
+        $cijambeJanuaryInvoice = $this->createInvoiceForTest(
+            $cijambeUser,
+            '2027-01',
+            'INV/2027/01/0001',
+        );
+        $cijambeDecemberInvoice = $this->createInvoiceForTest(
+            $cijambeUser,
+            '2026-12',
+            'INV/2026/12/0001',
+        );
+        $alreadyPaidInvoice = $this->createInvoiceForTest(
+            $cijambeUser,
+            '2027-01',
+            'INV/2027/01/0002',
+            'lunas',
+        );
+        $retailInvoice = $this->createInvoiceForTest(
+            $retailUser,
+            '2027-01',
+            'INV/2027/01/0003',
+        );
+
+        $this->post(route('data-user.invoices.bulk-settle'), [
+            'proyeksi_area' => 'Cijambe',
+        ])
+            ->assertRedirect(route('data-user.index', ['proyeksi_area' => 'Cijambe']))
+            ->assertSessionHas('success', 'Invoice Area Cijambe periode Januari 2027 berhasil dilunaskan: 1 invoice.');
+
+        $this->assertDatabaseHas('data_invoice', [
+            'id_invoice' => $cijambeJanuaryInvoice->id_invoice,
+            'status_pembayaran' => 'lunas',
+        ]);
+        $this->assertSame(
+            '2027-01-09',
+            DataInvoice::findOrFail($cijambeJanuaryInvoice->id_invoice)->tgl_bayar?->toDateString(),
+        );
+        $this->assertDatabaseHas('data_invoice', [
+            'id_invoice' => $cijambeDecemberInvoice->id_invoice,
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+        $this->assertDatabaseHas('data_invoice', [
+            'id_invoice' => $alreadyPaidInvoice->id_invoice,
+            'status_pembayaran' => 'lunas',
+            'tgl_bayar' => null,
+        ]);
+        $this->assertDatabaseHas('data_invoice', [
+            'id_invoice' => $retailInvoice->id_invoice,
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+    }
+
     public function test_index_page_supports_area_tabs_and_paging_per_area(): void
     {
         for ($i = 1; $i <= 12; $i++) {
@@ -122,6 +238,53 @@ class DataUserTest extends TestCase
             ->assertSee('(Area Celeste)');
     }
 
+    public function test_all_invoices_defaults_to_newest_period_and_can_sort_oldest_first(): void
+    {
+        $user = $this->createCustomer();
+
+        DataInvoice::create([
+            'id_user' => $user->id_user,
+            'periode' => '2026-11',
+            'no_tagihan' => 'INV/2026/11/0001',
+            'tgl_tagihan' => '2026-11-01',
+            'tgl_jatuh_tempo' => '2026-11-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 135135,
+            'ppn' => 14865,
+            'harga_sat' => 150000,
+        ]);
+        DataInvoice::create([
+            'id_user' => $user->id_user,
+            'periode' => '2026-12',
+            'no_tagihan' => 'INV/2026/12/0001',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 135135,
+            'ppn' => 14865,
+            'harga_sat' => 150000,
+        ]);
+
+        $this->get(route('invoices.index'))
+            ->assertOk()
+            ->assertSee('Terbaru')
+            ->assertSeeInOrder([
+                'INV/2026/12/0001',
+                'Desember 2026',
+                'INV/2026/11/0001',
+                'November 2026',
+            ]);
+
+        $this->get(route('invoices.index', ['sort' => 'asc']))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'INV/2026/11/0001',
+                'November 2026',
+                'INV/2026/12/0001',
+                'Desember 2026',
+            ]);
+    }
+
     public function test_create_page_suggests_next_id_and_lists_packages(): void
     {
         $this->get(route('data-user.create'))
@@ -144,7 +307,7 @@ class DataUserTest extends TestCase
             ->assertSee('Nilai (Harga Final)')
             ->assertSee('Harga Set')
             ->assertSee('Edit Data')
-            ->assertSee('Hapus Data')
+            ->assertSee('Arsipkan Akun')
             ->assertSee('INV/2026/12/0001')
             ->assertSee('1 Desember 2026')
             ->assertSee('15 Desember 2026');
@@ -671,6 +834,74 @@ class DataUserTest extends TestCase
         ]);
     }
 
+    public function test_import_marks_only_past_invoices_as_paid_and_date_changes_do_not_reopen_them(): void
+    {
+        $this->put(route('data-user.application-date.update'), [
+            'tanggal' => '2026-12-09',
+        ]);
+
+        $sharedData = [
+            'kode_layanan' => 'UL-15',
+            'proyeksi_area' => 'Cijambe',
+            'blok' => 'A-01',
+            'alamat' => 'Cijambe',
+            'no_kontak' => '081200000010',
+            'email' => '',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 135135,
+            'ppn' => 14865,
+            'harga_sat' => 150000,
+            'terbilang' => '',
+            'harga_khusus' => '',
+            'status_user' => 'aktif',
+        ];
+        $file = $this->makeExcelUpload([
+            array_merge($sharedData, [
+                'id_user' => '2026/DPI/11/0050',
+                'nama_pelanggan' => 'Pelanggan November',
+                'no_tagihan' => 'INV/2026/11/0050',
+                'tgl_tagihan' => '2026-11-01',
+                'tgl_jatuh_tempo' => '2026-11-15',
+            ]),
+            array_merge($sharedData, [
+                'id_user' => '2026/DPI/12/0051',
+                'nama_pelanggan' => 'Pelanggan Desember',
+                'no_tagihan' => 'INV/2026/12/0051',
+                'tgl_tagihan' => '2026-12-01',
+                'tgl_jatuh_tempo' => '2026-12-15',
+            ]),
+        ]);
+
+        try {
+            $response = $this->post(route('data-user.import.store'), [
+                'file' => $file,
+            ]);
+        } finally {
+            @unlink($file->getRealPath());
+        }
+
+        $response->assertRedirect(route('data-user.import'));
+        $response->assertSessionHas('success', fn (string $message) => str_contains($message, '1 invoice lampau otomatis dilunaskan'));
+
+        $novemberInvoice = DataInvoice::where('no_tagihan', 'INV/2026/11/0050')->firstOrFail();
+        $this->assertSame('lunas', $novemberInvoice->status_pembayaran);
+        $this->assertSame('2026-12-09', $novemberInvoice->tgl_bayar?->toDateString());
+
+        $this->assertDatabaseHas('data_invoice', [
+            'no_tagihan' => 'INV/2026/12/0051',
+            'periode' => '2026-12',
+            'status_pembayaran' => 'belum_lunas',
+        ]);
+
+        $this->put(route('data-user.application-date.update'), [
+            'tanggal' => '2026-11-30',
+        ]);
+
+        $novemberInvoice->refresh();
+        $this->assertSame('lunas', $novemberInvoice->status_pembayaran);
+        $this->assertSame('2026-12-09', $novemberInvoice->tgl_bayar?->toDateString());
+    }
+
     public function test_edit_page_is_prefilled_with_customer_data(): void
     {
         $user = $this->createCustomer();
@@ -962,6 +1193,10 @@ class DataUserTest extends TestCase
 
     public function test_bulk_generate_invoices_for_cijambe_sets_date_1_and_sequential_numbers(): void
     {
+        $this->put(route('data-user.application-date.update'), [
+            'tanggal' => '2026-12-09',
+        ]);
+
         $cijambe1 = $this->createCustomer([
             'id_user' => '2024/DPI/11/0001',
             'nama_pelanggan' => 'Andi Cijambe',
@@ -1010,7 +1245,9 @@ class DataUserTest extends TestCase
 
         $this->get(route('data-user.index', ['proyeksi_area' => 'Cijambe']))
             ->assertOk()
-            ->assertSee('Generate Invoice Cijambe');
+            ->assertSee('Generate Invoice Cijambe')
+            ->assertSee('Periode Desember 2026')
+            ->assertDontSee('gen-periode');
 
         $this->post(route('data-user.invoices.bulk-generate'), [
             'periode' => '2026-12',
@@ -1018,7 +1255,7 @@ class DataUserTest extends TestCase
 
         $this->post(route('data-user.invoices.bulk-generate'), [
             'proyeksi_area' => 'Cijambe',
-            'periode' => '2026-12',
+            'periode' => '2027-01',
         ])->assertRedirect(route('data-user.index', ['proyeksi_area' => 'Cijambe']));
 
         $invoice1 = DataInvoice::where('id_user', $cijambe1->id_user)
@@ -1211,11 +1448,11 @@ class DataUserTest extends TestCase
         ]);
     }
 
-    public function test_destroy_deletes_customer(): void
+    public function test_destroy_archives_customer_and_preserves_generated_invoice_history(): void
     {
         $layanan = DataLayanan::first();
 
-        DataUser::create([
+        $user = DataUser::create([
             'id_user' => '2026/DPI/12/0002',
             'kode_layanan' => $layanan->kode_layanan,
             'proyeksi_area' => 'Retail',
@@ -1235,10 +1472,43 @@ class DataUserTest extends TestCase
             'status_user' => 'aktif',
         ]);
 
+        $invoice = DataInvoice::create([
+            'id_user' => $user->id_user,
+            'periode' => '2026-12',
+            'no_tagihan' => 'INV/ARSIP/2026/12/0002',
+            'tgl_tagihan' => '2026-12-01',
+            'tgl_jatuh_tempo' => '2026-12-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 135135,
+            'ppn' => 14865,
+            'harga_sat' => 150000,
+        ]);
+        $invoice->syncItems($user->resolvedItems());
+
         $response = $this->delete(route('data-user.destroy', '2026/DPI/12/0002'));
 
         $response->assertRedirect(route('data-user.index'));
-        $this->assertDatabaseMissing('data_user', ['id_user' => '2026/DPI/12/0002']);
+        $this->assertSoftDeleted('data_user', ['id_user' => '2026/DPI/12/0002']);
+        $this->assertDatabaseHas('data_invoice', [
+            'id_invoice' => $invoice->id_invoice,
+            'id_user' => '2026/DPI/12/0002',
+            'no_tagihan' => 'INV/ARSIP/2026/12/0002',
+        ]);
+        $this->assertDatabaseHas('data_invoice_items', ['id_invoice' => $invoice->id_invoice]);
+
+        $this->get(route('data-user.invoices', $user->id_user))
+            ->assertOk()
+            ->assertSee('Akun pelanggan ini telah diarsipkan')
+            ->assertSee('INV/ARSIP/2026/12/0002');
+
+        $this->get(route('data-user.invoices.preview', [$user->id_user, '2026-12']))
+            ->assertOk()
+            ->assertSee('Pelanggan Akan Dihapus');
+
+        $this->get(route('invoices.index'))
+            ->assertOk()
+            ->assertSee('Pelanggan Akan Dihapus')
+            ->assertSee('Diarsipkan');
     }
 
     public function test_store_validation_rejects_invalid_payload(): void
@@ -1342,5 +1612,25 @@ class DataUserTest extends TestCase
             'harga_khusus' => 100000,
             'status_user' => 'aktif',
         ], $overrides));
+    }
+
+    private function createInvoiceForTest(
+        DataUser $user,
+        string $periode,
+        string $noTagihan,
+        string $statusPembayaran = 'belum_lunas',
+    ): DataInvoice {
+        return DataInvoice::create([
+            'id_user' => $user->id_user,
+            'periode' => $periode,
+            'no_tagihan' => $noTagihan,
+            'tgl_tagihan' => $periode.'-01',
+            'tgl_jatuh_tempo' => $periode.'-15',
+            'deskripsi_layanan' => 'UrbanLite 15 Mbps',
+            'nilai' => 135135,
+            'ppn' => 14865,
+            'harga_sat' => 150000,
+            'status_pembayaran' => $statusPembayaran,
+        ]);
     }
 }

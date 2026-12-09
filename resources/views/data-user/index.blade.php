@@ -25,8 +25,32 @@
                 Menampilkan {{ $users->firstItem() ?? 0 }}&ndash;{{ $users->lastItem() ?? 0 }} dari {{ $users->total() }} pelanggan{{ $activeArea !== '' ? " (Area {$activeArea})" : '' }}
             </p>
             <p class="mt-1 text-xs text-slate-500">
-                Tanggal: <time datetime="{{ now('Asia/Jakarta')->toDateString() }}">{{ now('Asia/Jakarta')->translatedFormat('d/m/Y') }}</time>
+                Tanggal aplikasi:
+                <time datetime="{{ $applicationDate->toDateString() }}">{{ $applicationDate->format('d/m/Y') }}</time>
             </p>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <form method="POST" action="{{ route('data-user.application-date.update') }}" class="flex flex-wrap items-center gap-2">
+                    @csrf
+                    @method('PUT')
+                    <label for="application-date" class="text-xs text-slate-500">Atur tanggal acuan</label>
+                    <input id="application-date" type="date" name="tanggal" value="{{ $applicationDate->toDateString() }}" required
+                           class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
+                    <button type="submit"
+                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+                        Simpan
+                    </button>
+                </form>
+                @if ($applicationDateOverridden)
+                    <form method="POST" action="{{ route('data-user.application-date.reset') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit"
+                                class="rounded-lg px-2 py-1 text-xs font-medium text-blue-700 transition hover:bg-blue-50">
+                            Gunakan tanggal lokal
+                        </button>
+                    </form>
+                @endif
+            </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -112,15 +136,25 @@
             @if ($activeArea !== '')
                 <form method="POST" action="{{ route('data-user.invoices.bulk-generate') }}"
                       class="inline-flex flex-wrap items-center gap-2"
-                      onsubmit="return confirm('Generate invoice untuk seluruh pelanggan aktif Area {{ $activeArea }} pada periode ini?');">
+                      onsubmit="return confirm('Generate invoice untuk seluruh pelanggan aktif Area {{ $activeArea }} periode {{ \App\Models\DataInvoice::periodeLabel($applicationDate->format('Y-m')) }} berdasarkan tanggal acuan {{ $applicationDate->format('d/m/Y') }}?');">
                     @csrf
                     <input type="hidden" name="proyeksi_area" value="{{ $activeArea }}">
-                    <input id="gen-periode" type="month" name="periode" value="{{ now()->format('Y-m') }}" required
-                           aria-label="Periode generate invoice"
-                           class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
+                    <span class="text-xs text-slate-500">
+                        Periode {{ \App\Models\DataInvoice::periodeLabel($applicationDate->format('Y-m')) }}
+                    </span>
                     <button type="submit"
                             class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-300/80 px-3.5 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-amber-400">
                         + Generate Invoice {{ $activeArea }}
+                    </button>
+                </form>
+                <form method="POST" action="{{ route('data-user.invoices.bulk-settle') }}"
+                      class="inline-flex"
+                      onsubmit="return confirm('Tandai semua invoice belum lunas Area {{ $activeArea }} periode {{ \App\Models\DataInvoice::periodeLabel($applicationDate->format('Y-m')) }} sebagai lunas dengan tanggal bayar {{ $applicationDate->format('d/m/Y') }}?');">
+                    @csrf
+                    <input type="hidden" name="proyeksi_area" value="{{ $activeArea }}">
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100">
+                        Lunaskan Semua
                     </button>
                 </form>
             @endif

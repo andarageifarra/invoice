@@ -6,7 +6,7 @@
     @php
         $rupiah = fn ($nilai) => 'Rp '.number_format((float) $nilai, 0, ',', '.');
         $activeArea = in_array($area, ['Cijambe', 'Retail', 'Celeste'], true) ? $area : '';
-        $isFiltered = $q !== '' || $activeArea !== '' || $periode !== '' || $status !== '';
+        $isFiltered = $q !== '' || $activeArea !== '' || $periode !== '' || $status !== '' || $sort !== 'desc';
 
         $areaTabs = [
             ''        => 'Semua Area',
@@ -21,7 +21,7 @@
         <div>
             <h1 class="text-xl font-semibold tracking-tight text-slate-900">Semua Riwayat Invoice</h1>
             <p class="mt-0.5 text-xs text-slate-500">
-                Menampilkan {{ $invoices->firstItem() ?? 0 }}&ndash;{{ $invoices->lastItem() ?? 0 }} dari {{ $invoices->total() }} invoice berurutan berdasarkan nomor tagihan.
+                Menampilkan {{ $invoices->firstItem() ?? 0 }}&ndash;{{ $invoices->lastItem() ?? 0 }} dari {{ $invoices->total() }} invoice, periode {{ $sort === 'desc' ? 'terbaru' : 'terlama' }} terlebih dahulu.
             </p>
         </div>
 
@@ -55,6 +55,12 @@
                 <option value="">Semua Status</option>
                 <option value="lunas" @selected($status === 'lunas')>Lunas</option>
                 <option value="belum_lunas" @selected($status === 'belum_lunas')>Belum Lunas</option>
+            </select>
+
+            <select name="sort" aria-label="Urutan invoice"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none">
+                <option value="desc" @selected($sort === 'desc')>Terbaru</option>
+                <option value="asc" @selected($sort === 'asc')>Terlama</option>
             </select>
 
             <button type="submit"
@@ -109,6 +115,7 @@
                             'q' => $q !== '' ? $q : null,
                             'periode' => $periode !== '' ? $periode : null,
                             'status_pembayaran' => $status !== '' ? $status : null,
+                            'sort' => $sort !== 'desc' ? $sort : null,
                         ], fn ($value) => $value !== null);
                     @endphp
                     <a href="{{ route('invoices.index', $tabParams) }}"
@@ -152,11 +159,14 @@
                                     </span>
                                     <div>
                                         @if ($owner)
-                                            <a href="{{ route('data-user.show', $owner->id_user) }}" class="font-medium text-slate-900 hover:text-blue-600">
+                                            <a href="{{ route($owner->trashed() ? 'data-user.invoices' : 'data-user.show', $owner->id_user) }}" class="font-medium text-slate-900 hover:text-blue-600">
                                                 {{ $ownerName }}
                                             </a>
                                             <p class="text-[11px] text-slate-400">
                                                 {{ $owner->proyeksi_area }}{{ $owner->blok ? " &middot; Blok {$owner->blok}" : '' }} &middot; <span class="font-mono">{{ $owner->id_user }}</span>
+                                                @if ($owner->trashed())
+                                                    &middot; <span class="font-semibold text-amber-700">Diarsipkan</span>
+                                                @endif
                                             </p>
                                         @else
                                             <p class="font-medium text-slate-500">{{ $ownerName }}</p>

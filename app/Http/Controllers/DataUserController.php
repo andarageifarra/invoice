@@ -6,6 +6,8 @@ use App\Http\Requests\StoreDataUserRequest;
 use App\Models\DataInvoice;
 use App\Models\DataLayanan;
 use App\Models\DataUser;
+use App\Support\ApplicationDate;
+use App\Support\CalibriFontFiles;
 use App\Support\DataUserExcel;
 use App\Support\Terbilang;
 use Dompdf\Dompdf;
@@ -76,7 +78,34 @@ class DataUserController extends Controller
             'perPage' => $perPage,
             'areaCounts' => $areaCounts,
             'availablePeriods' => $availablePeriods,
+            'applicationDate' => ApplicationDate::today(),
+            'applicationDateOverridden' => ApplicationDate::isOverridden(),
         ]);
+    }
+
+    public function updateApplicationDate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tanggal' => ['required', 'date_format:Y-m-d'],
+        ], [
+            'tanggal.required' => 'Tanggal acuan aplikasi wajib diisi.',
+            'tanggal.date_format' => 'Tanggal acuan aplikasi tidak valid.',
+        ]);
+
+        ApplicationDate::set($validated['tanggal']);
+
+        return redirect()
+            ->route('data-user.index')
+            ->with('success', 'Tanggal acuan aplikasi berhasil diperbarui.');
+    }
+
+    public function resetApplicationDate(): RedirectResponse
+    {
+        ApplicationDate::clear();
+
+        return redirect()
+            ->route('data-user.index')
+            ->with('success', 'Tanggal aplikasi kembali mengikuti tanggal lokal saat ini.');
     }
 
     public function allInvoices(Request $request): View
@@ -85,7 +114,7 @@ class DataUserController extends Controller
         $area = trim((string) $request->query('proyeksi_area', ''));
         $periode = trim((string) $request->query('periode', ''));
         $status = trim((string) $request->query('status_pembayaran', ''));
-        $sort = strtolower((string) $request->query('sort', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $sort = strtolower((string) $request->query('sort', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         $baseQuery = DataInvoice::with('user')
             ->when($q !== '', function ($query) use ($q) {
@@ -109,6 +138,8 @@ class DataUserController extends Controller
         $totalBelumLunas = $totalInvoices - $totalLunas;
 
         $invoices = $baseQuery
+            ->orderBy('periode', $sort)
+            ->orderBy('tgl_tagihan', $sort)
             ->orderBy('no_tagihan', $sort)
             ->paginate(15)
             ->withQueryString();
@@ -138,14 +169,15 @@ class DataUserController extends Controller
         $layanan = DataLayanan::orderBy('kategori_produk')
             ->orderBy('nama_layanan')
             ->get();
+        $applicationDate = ApplicationDate::today();
 
         return view('data-user.create', [
             'layanan' => $layanan,
             'serviceOptions' => $this->serviceOptions($layanan),
             'suggestedId' => $this->generateSuggestedId(),
             'suggestedNoTagihan' => $this->generateSuggestedNoTagihan(),
-            'defaultTglTagihan' => now()->format('Y-m-d'),
-            'defaultJatuhTempo' => now()->addDays(14)->format('Y-m-d'),
+            'defaultTglTagihan' => $applicationDate->format('Y-m-d'),
+            'defaultJatuhTempo' => $applicationDate->copy()->addDays(14)->format('Y-m-d'),
         ]);
     }
 
@@ -167,7 +199,7 @@ class DataUserController extends Controller
             $area !== '' ? $area : null,
         );
 
-        $suffix = $periode !== '' ? $periode : now()->format('Ymd-His');
+        $suffix = $periode !== '' ? $periode : ApplicationDate::today()->format('Ymd').'-'.now('Asia/Jakarta')->format('His');
 
         return response()->streamDownload(function () use ($spreadsheet) {
             $writer = new Xlsx($spreadsheet);
@@ -199,6 +231,10 @@ class DataUserController extends Controller
 
         $message = "Import selesai: {$result['created']} data dibuat, {$result['updated']} data diperbarui, {$result['skipped']} baris dilewati.";
 
+        if ($result['settled'] > 0) {
+            $message .= ' '.$result['settled'].' invoice lampau otomatis dilunaskan per '.ApplicationDate::today()->format('d/m/Y').'.';
+        }
+
         return redirect()
             ->route('data-user.import')
             ->with('success', $message)
@@ -207,8 +243,9 @@ class DataUserController extends Controller
 
     public function invoices(string $id): View
     {
-        $user = DataUser::with('layanan')->findOrFail($id);
-        $currentPeriod = now()->format('Y-m');
+        $user = DataUser::withTrashed()->with('layanan')->findOrFail($id);
+        $applicationDate = ApplicationDate::today();
+        $currentPeriod = $applicationDate->format('Y-m');
 
         $invoices = $user->invoices()->orderBy('periode')->get();
         $hasCurrentPeriod = $invoices->contains(
@@ -227,7 +264,7 @@ class DataUserController extends Controller
             ];
         });
 
-        if (! $hasCurrentPeriod && $user->status_user === 'aktif') {
+        if (! $hasCurrentPeriod && ! $user->trashed() && $user->status_user === 'aktif') {
             $entries->push([
                 'type' => 'draft',
                 'periode' => $currentPeriod,
@@ -243,13 +280,15 @@ class DataUserController extends Controller
             'user' => $user,
             'entries' => $entries->sortBy('periode')->values(),
             'currentPeriod' => $currentPeriod,
+            'applicationDate' => $applicationDate,
         ]);
     }
 
     public function storeInvoice(string $id): RedirectResponse
     {
         $user = DataUser::with('layanan')->findOrFail($id);
-        $periode = now()->format('Y-m');
+        $applicationDate = ApplicationDate::today();
+        $periode = $applicationDate->format('Y-m');
 
         if ($user->status_user !== 'aktif') {
             return redirect()
@@ -263,7 +302,7 @@ class DataUserController extends Controller
                 ->with('success', 'Invoice periode '.DataInvoice::periodeLabel($periode).' sudah tersedia.');
         }
 
-        $draft = $this->buildDraftInvoice($user, $periode);
+        $draft = $this->buildDraftInvoice($user, $periode, $applicationDate);
 
         DB::transaction(function () use ($user, $draft) {
             $invoice = DataInvoice::create([
@@ -292,13 +331,13 @@ class DataUserController extends Controller
     {
         $validated = $request->validate([
             'proyeksi_area' => ['required', 'in:Cijambe,Retail,Celeste'],
-            'periode' => ['nullable', 'date_format:Y-m'],
         ], [
             'proyeksi_area.required' => 'Pilih area terlebih dahulu (Cijambe, Retail, atau Celeste) untuk generate invoice.',
         ]);
 
         $area = $validated['proyeksi_area'];
-        $periode = $validated['periode'] ?? now()->format('Y-m');
+        $applicationDate = ApplicationDate::today();
+        $periode = $applicationDate->format('Y-m');
         [$tahun, $bulan] = array_map('intval', explode('-', $periode));
         $daysInMonth = Carbon::create($tahun, $bulan, 1)->daysInMonth;
 
@@ -323,7 +362,7 @@ class DataUserController extends Controller
         $created = 0;
         $skipped = 0;
 
-        DB::transaction(function () use ($users, $existingUserIds, $periode, $tahun, $bulan, $daysInMonth, &$nextSeq, $suffix, &$created, &$skipped) {
+        DB::transaction(function () use ($users, $existingUserIds, $periode, $tahun, $bulan, $daysInMonth, $applicationDate, &$nextSeq, $suffix, &$created, &$skipped) {
             foreach ($users as $user) {
                 if ($existingUserIds->has($user->id_user)) {
                     $skipped++;
@@ -331,9 +370,9 @@ class DataUserController extends Controller
                     continue;
                 }
 
-                $draft = $this->buildDraftInvoice($user, $periode);
+                $draft = $this->buildDraftInvoice($user, $periode, $applicationDate);
                 $rule = DataUser::billingRuleForArea($user->proyeksi_area);
-                $sendDay = $rule['send_day'] ?? ($user->tgl_tagihan?->day ?? now()->day);
+                $sendDay = $rule['send_day'] ?? ($user->tgl_tagihan?->day ?? $applicationDate->day);
                 $tglTagihan = Carbon::create($tahun, $bulan, min((int) $sendDay, $daysInMonth));
 
                 $selisihHari = 14;
@@ -373,6 +412,38 @@ class DataUserController extends Controller
             ->with('success', $message);
     }
 
+    public function bulkSettleInvoices(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'proyeksi_area' => ['required', 'in:Cijambe,Retail,Celeste'],
+        ]);
+
+        $area = $validated['proyeksi_area'];
+        $applicationDate = ApplicationDate::today();
+        $periode = $applicationDate->format('Y-m');
+
+        $updatedCount = DB::transaction(function () use ($area, $applicationDate, $periode): int {
+            return DataInvoice::query()
+                ->where('periode', $periode)
+                ->where('status_pembayaran', 'belum_lunas')
+                ->whereHas('user', fn ($query) => $query->where('proyeksi_area', $area))
+                ->update([
+                    'status_pembayaran' => 'lunas',
+                    'tgl_bayar' => $applicationDate->toDateString(),
+                    'updated_at' => now(),
+                ]);
+        });
+
+        $periodeLabel = DataInvoice::periodeLabel($periode);
+        $message = $updatedCount > 0
+            ? "Invoice Area {$area} periode {$periodeLabel} berhasil dilunaskan: {$updatedCount} invoice."
+            : "Tidak ada invoice belum lunas di Area {$area} periode {$periodeLabel}.";
+
+        return redirect()
+            ->route('data-user.index', ['proyeksi_area' => $area])
+            ->with('success', $message);
+    }
+
     public function updateInvoicePayment(Request $request, string $id, string $periode): RedirectResponse
     {
         [$user, $invoice] = $this->resolveInvoiceForDocument($id, $periode);
@@ -392,7 +463,7 @@ class DataUserController extends Controller
 
         $invoice->update([
             'status_pembayaran' => $validated['status_pembayaran'],
-            'tgl_bayar' => $isLunas ? ($validated['tgl_bayar'] ?? now()) : null,
+            'tgl_bayar' => $isLunas ? ($validated['tgl_bayar'] ?? ApplicationDate::today()) : null,
             'catatan_pembayaran' => $isLunas ? (trim((string) ($validated['catatan_pembayaran'] ?? '')) ?: null) : null,
         ]);
 
@@ -437,7 +508,7 @@ class DataUserController extends Controller
      */
     private function renderInvoicePdf(DataUser $user, DataInvoice $invoice): array
     {
-        $calibriFonts = $this->calibriFontFiles();
+        $calibriFonts = CalibriFontFiles::locate();
 
         $html = view('data-user.invoice-document', [
             'user' => $user,
@@ -484,6 +555,7 @@ class DataUserController extends Controller
     public function edit(string $id): View
     {
         $user = DataUser::with('items')->findOrFail($id);
+        $applicationDate = ApplicationDate::today();
 
         $layanan = DataLayanan::orderBy('kategori_produk')
             ->orderBy('nama_layanan')
@@ -495,8 +567,8 @@ class DataUserController extends Controller
             'serviceOptions' => $this->serviceOptions($layanan),
             'suggestedId' => $user->id_user,
             'suggestedNoTagihan' => $user->no_tagihan ?? $this->generateSuggestedNoTagihan(),
-            'defaultTglTagihan' => $user->tgl_tagihan?->format('Y-m-d') ?? now()->format('Y-m-d'),
-            'defaultJatuhTempo' => $user->tgl_jatuh_tempo?->format('Y-m-d') ?? now()->addDays(14)->format('Y-m-d'),
+            'defaultTglTagihan' => $user->tgl_tagihan?->format('Y-m-d') ?? $applicationDate->format('Y-m-d'),
+            'defaultJatuhTempo' => $user->tgl_jatuh_tempo?->format('Y-m-d') ?? $applicationDate->copy()->addDays(14)->format('Y-m-d'),
         ]);
     }
 
@@ -562,7 +634,7 @@ class DataUserController extends Controller
 
         return redirect()
             ->route('data-user.index')
-            ->with('success', "Data pelanggan {$nama} berhasil dihapus.");
+            ->with('success', "Data pelanggan {$nama} berhasil diarsipkan. Riwayat invoice tetap tersimpan.");
     }
 
     private function normalizeForSave(array $data): array
@@ -572,7 +644,7 @@ class DataUserController extends Controller
 
     private function resolveInvoiceForDocument(string $id, string $periode): array
     {
-        $user = DataUser::with(['layanan', 'items'])->findOrFail($id);
+        $user = DataUser::withTrashed()->with(['layanan', 'items'])->findOrFail($id);
         $invoice = $user->invoices()
             ->with('items')
             ->where('periode', $periode)
@@ -581,11 +653,11 @@ class DataUserController extends Controller
         return [$user, $invoice];
     }
 
-    private function buildDraftInvoice(DataUser $user, string $periode): array
+    private function buildDraftInvoice(DataUser $user, string $periode, ?Carbon $applicationDate = null): array
     {
         [$tahun, $bulan] = array_map('intval', explode('-', $periode));
 
-        $hariTagihan = $user->tgl_tagihan?->day ?? now()->day;
+        $hariTagihan = $user->tgl_tagihan?->day ?? ($applicationDate ?? ApplicationDate::today())->day;
         $hariTagihan = min($hariTagihan, Carbon::create($tahun, $bulan, 1)->daysInMonth);
 
         $tglTagihan = Carbon::create($tahun, $bulan, $hariTagihan);
@@ -664,7 +736,8 @@ class DataUserController extends Controller
 
     private function generateSuggestedId(): string
     {
-        $prefix = now()->format('Y').'/DPI/'.now()->format('m').'/';
+        $currentDate = ApplicationDate::today();
+        $prefix = $currentDate->format('Y').'/DPI/'.$currentDate->format('m').'/';
 
         $ids = DataUser::query()
             ->where('id_user', 'like', $prefix.'%')
@@ -677,7 +750,7 @@ class DataUserController extends Controller
 
     private function generateSuggestedNoTagihan(): string
     {
-        return $this->generateNoTagihanForPeriod(now()->format('Y-m'));
+        return $this->generateNoTagihanForPeriod(ApplicationDate::today()->format('Y-m'));
     }
 
     /**
@@ -743,41 +816,5 @@ class DataUserController extends Controller
             DataUser::SERVICE_OPTIONS,
             $layanan->pluck('kategori_produk')->all(),
         )));
-    }
-
-    /**
-     * @return array{directory: string, regular: string, bold: string, italic: string, bold_italic: string}|null
-     */
-    private function calibriFontFiles(): ?array
-    {
-        $windowsDirectory = getenv('WINDIR');
-
-        if ($windowsDirectory === false || $windowsDirectory === '') {
-            return null;
-        }
-
-        $fontDirectory = rtrim($windowsDirectory, '\\/').DIRECTORY_SEPARATOR.'Fonts';
-        $fontFiles = [
-            'regular' => 'calibri.ttf',
-            'bold' => 'calibrib.ttf',
-            'italic' => 'calibrii.ttf',
-            'bold_italic' => 'calibriz.ttf',
-        ];
-
-        foreach ($fontFiles as $fontFile) {
-            if (! is_file($fontDirectory.DIRECTORY_SEPARATOR.$fontFile)) {
-                return null;
-            }
-        }
-
-        $fontUriDirectory = 'file://'.str_replace('\\', '/', $fontDirectory);
-
-        return [
-            'directory' => $fontDirectory,
-            'regular' => $fontUriDirectory.'/calibri.ttf',
-            'bold' => $fontUriDirectory.'/calibrib.ttf',
-            'italic' => $fontUriDirectory.'/calibrii.ttf',
-            'bold_italic' => $fontUriDirectory.'/calibriz.ttf',
-        ];
     }
 }
