@@ -36,9 +36,17 @@
         justify-content: center;
     }
 
+    .app-sidebar .brand-link {
+        align-items: center;
+    }
+
     .app-sidebar:hover nav a,
-    .app-sidebar:hover .brand-link,
     .app-sidebar:hover .sidebar-footer {
+        justify-content: flex-start;
+    }
+
+    .app-sidebar:hover .brand-link {
+        align-items: flex-start;
         justify-content: flex-start;
     }
 

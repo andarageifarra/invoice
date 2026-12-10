@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\DataInvoice;
 use App\Models\DataUser;
-use App\Models\Pengajuan;
 use App\Support\ApplicationDate;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -96,18 +95,6 @@ class DashboardController extends Controller
             })
             ->values();
 
-        $weekOfMonth = (int) ceil($applicationDate->day / 7);
-        $weeklySummary = Pengajuan::query()
-            ->where('pengajuan.periode', $periode)
-            ->where('pengajuan.minggu', $weekOfMonth)
-            ->leftJoin('pengajuan_dokumen', 'pengajuan_dokumen.id', '=', 'pengajuan.pengajuan_dokumen_id')
-            ->selectRaw('
-                COUNT(*) as total,
-                COALESCE(SUM(CASE WHEN pengajuan.tgl_bayar IS NOT NULL THEN 1 ELSE 0 END), 0) as dibayar,
-                COALESCE(SUM(CASE WHEN pengajuan.tgl_bayar IS NULL AND pengajuan_dokumen.generated_at IS NOT NULL THEN 1 ELSE 0 END), 0) as digenerate
-            ')
-            ->first();
-
         return view('dashboard', [
             'applicationDate' => $applicationDate,
             'area' => $area,
@@ -121,8 +108,6 @@ class DashboardController extends Controller
             'overdueInvoices' => $overdueInvoices,
             'invoices' => $invoices,
             'schedules' => $schedules,
-            'weekOfMonth' => $weekOfMonth,
-            'weeklySummary' => $weeklySummary,
         ]);
     }
 }

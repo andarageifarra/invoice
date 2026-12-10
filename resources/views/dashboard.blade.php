@@ -13,10 +13,6 @@
             'Celeste' => 'Celeste',
         ];
         $nextSchedule = $schedules->sortBy('date')->first();
-        $weeklyTotal = (int) $weeklySummary->total;
-        $weeklyPaid = (int) $weeklySummary->dibayar;
-        $weeklyGenerated = (int) $weeklySummary->digenerate;
-        $weeklyDraft = $weeklyTotal - $weeklyPaid - $weeklyGenerated;
     @endphp
 
     <div class="mb-5 flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
@@ -361,7 +357,7 @@
             <section aria-labelledby="schedule-heading" class="rounded-xl border border-slate-200 bg-white shadow-xs">
                 <div class="border-b border-slate-200 px-4 py-4">
                     <h2 id="schedule-heading" class="text-sm font-semibold text-slate-900">Jadwal Penagihan</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Jadwal rutin per area dan operasional mingguan.</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Jadwal rutin penagihan per area.</p>
                 </div>
                 <div class="divide-y divide-slate-100">
                     @foreach ($schedules as $schedule)
@@ -377,26 +373,6 @@
                     @endforeach
                 </div>
 
-                <div class="border-t border-slate-200 bg-[#F9FAFB] px-4 py-3.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-xs font-semibold text-slate-800">Checklist Pengajuan Mingguan</h3>
-                            <p class="mt-0.5 text-[11px] text-slate-500">Minggu ke-{{ $weekOfMonth }} · {{ \App\Models\DataInvoice::periodeLabel($periode) }}</p>
-                        </div>
-                        <a href="{{ route('pengajuan.index', ['periode' => $periode]) }}" class="text-[11px] font-semibold text-blue-600 hover:text-blue-700">Buka</a>
-                    </div>
-                    <div class="mt-3 grid grid-cols-3 gap-2 text-center">
-                        @foreach (['draft' => ['Draft', $weeklyDraft], 'digenerate' => ['Digenerate', $weeklyGenerated], 'dibayar' => ['Dibayar', $weeklyPaid]] as [$statusLabel, $statusCount])
-                            <div class="rounded-lg border border-slate-200 bg-white px-2 py-2">
-                                <p class="text-sm font-semibold text-slate-800">{{ number_format($statusCount) }}</p>
-                                <p class="mt-0.5 text-[10px] text-slate-500">{{ $statusLabel }}</p>
-                            </div>
-                        @endforeach
-                    </div>
-                    <p class="mt-2 text-[10px] text-slate-500">
-                        {{ $weeklyTotal > 0 ? number_format($weeklyTotal).' item pengajuan tercatat.' : 'Belum ada pengajuan untuk minggu ini.' }}
-                    </p>
-                </div>
             </section>
 
             <section aria-labelledby="shortcut-heading" class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
