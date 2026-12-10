@@ -9,12 +9,12 @@
 </head>
 <body class="min-h-screen bg-white text-slate-800 antialiased">
     @auth
-        <div class="flex min-h-screen flex-col lg:flex-row">
+        <div class="flex min-h-screen flex-col bg-[#FAFAFA] lg:flex-row">
             {{-- Sidebar kiri (dominan putih/abu sangat lembut dengan garis tipis) --}}
-            <aside class="app-sidebar flex w-full shrink-0 flex-col justify-between border-b border-slate-200 bg-[#FAFAFA] transition-[width] duration-300 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:w-[4.75rem] lg:overflow-hidden lg:border-b-0 lg:border-r lg:hover:w-64">
-                <div class="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+            <aside id="app-sidebar" aria-label="Sidebar utama" class="app-sidebar fixed bottom-3 left-3 top-3 z-50 flex w-72 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto rounded-2xl border-r border-slate-200 bg-[#FAFAFA] shadow-[0_12px_36px_rgba(15,23,42,0.22)] transition-[width,transform] duration-300 ease-in-out lg:sticky lg:bottom-auto lg:left-auto lg:top-0 lg:h-screen lg:w-[4.75rem] lg:translate-x-0 lg:overflow-hidden lg:rounded-none lg:border-b-0 lg:border-r lg:shadow-none lg:hover:w-64">
+                <div class="flex min-h-0 flex-1 flex-col lg:flex lg:flex-col">
                     {{-- Logo Urban Access + Dipointer --}}
-                    <div class="brand-wrap border-b border-slate-200 px-5 py-4">
+                    <div class="brand-wrap flex items-center justify-between border-b border-slate-200 px-5 py-4 lg:block">
                         <a href="{{ route('dashboard') }}" aria-label="Kembali ke Dashboard Urban Access dan Dipointer" class="brand-link flex flex-col items-start gap-1.5 focus:outline-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-blue-500">
                             <span class="flex items-center gap-2.5">
                                 <img src="{{ asset('images/URBAN copy.png') }}" alt="Urban Access" class="brand-urban h-8 w-auto object-contain">
@@ -22,10 +22,18 @@
                             </span>
                             <span class="brand-subtitle text-[11px] font-medium text-slate-500">Urban Access &middot; PT. DPI</span>
                         </a>
+                        <button type="button"
+                                data-sidebar-close
+                                aria-label="Tutup sidebar"
+                                class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:hidden">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 6 12 12M18 6 6 18" />
+                            </svg>
+                        </button>
                     </div>
 
                     {{-- Menu utama --}}
-                    <nav aria-label="Menu utama" class="space-y-6 px-3 py-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                    <nav id="sidebar-navigation" aria-label="Menu utama" class="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 lg:overflow-y-auto">
                         <div>
                             <p class="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu Utama</p>
                             <div class="space-y-1">
@@ -161,12 +169,35 @@
                 </div>
             </aside>
 
+            <button type="button"
+                    data-sidebar-backdrop
+                    aria-label="Tutup sidebar"
+                    class="fixed inset-0 z-40 hidden cursor-default bg-slate-950/40 lg:hidden"></button>
+
             {{-- Area konten utama --}}
-            <div class="relative flex min-w-0 flex-1 flex-col overflow-x-hidden {{ request()->routeIs('dashboard') ? 'bg-[#F8F9FA]' : 'bg-white' }}">
+            <div class="relative flex min-h-[calc(100vh-1.5rem)] min-w-0 flex-1 flex-col overflow-x-hidden bg-[#FAFAFA] p-3 sm:min-h-[calc(100vh-2rem)] sm:p-4 lg:p-4">
+                <div class="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-100 bg-white shadow-[0_0_32px_rgba(15,23,42,0.12),0_12px_30px_rgba(15,23,42,0.08)] lg:rounded-2xl">
+                <header class="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+                    <button type="button"
+                            data-sidebar-toggle
+                            aria-controls="app-sidebar"
+                            aria-expanded="false"
+                            aria-label="Buka menu navigasi"
+                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                    </button>
+                    <a href="{{ route('dashboard') }}" aria-label="Kembali ke Dashboard" class="flex min-w-0 items-center gap-2">
+                        <img src="{{ asset('images/URBAN copy.png') }}" alt="" class="h-7 w-auto object-contain">
+                        <img src="{{ asset('images/dipointer.png') }}" alt="" class="h-7 w-auto object-contain">
+                    </a>
+                </header>
+
                 <img src="{{ asset('images/corner-ornament.png') }}"
                      alt=""
                      aria-hidden="true"
-                     class="pointer-events-none fixed bottom-0 right-0 z-0 w-44 -scale-x-100 select-none opacity-25 sm:w-56">
+                     class="pointer-events-none absolute bottom-0 right-0 z-0 w-44 -scale-x-100 select-none opacity-25 sm:w-56">
 
                 <main class="relative z-10 mx-auto w-full max-w-none flex-1 px-4 py-6 sm:px-8">
                     @if (session('success'))
@@ -189,6 +220,7 @@
                 <footer class="relative z-10 border-t border-slate-100 px-8 py-4 text-center text-xs text-slate-400">
                     Urban Access &middot; PT. Distribution Point International
                 </footer>
+                </div>
             </div>
         </div>
     @else
