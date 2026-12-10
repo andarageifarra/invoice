@@ -88,7 +88,7 @@
                 <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 7.5 12 3m0 0L7.5 7.5M12 3v13.5" />
                 </svg>
-                Import
+                Import  
             </a>
 
             <form id="export-form" method="GET" action="{{ route('data-user.export') }}" class="inline-flex items-center gap-1.5">
