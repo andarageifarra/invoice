@@ -65,18 +65,9 @@
     </div>
 
     <section aria-label="Ringkasan utama" class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <p class="text-xs font-medium text-slate-500">Total Pelanggan Aktif</p>
-                    <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ number_format($activeCustomers) }}</p>
-                </div>
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Z" />
-                    </svg>
-                </span>
-            </div>
+        <article class="rounded-xl border border-slate-200 bg-white p-4">
+            <p class="text-xs font-medium text-slate-500">Total Pelanggan Aktif</p>
+            <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ number_format($activeCustomers) }}</p>
             <div class="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-[11px]">
                 @foreach ($areaTabs as $tabKey => $tabLabel)
                     @if ($tabKey !== '')
@@ -89,18 +80,9 @@
             </div>
         </article>
 
-        <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <p class="text-xs font-medium text-slate-500">Total Tagihan Periode Ini</p>
-                    <p class="mt-2 text-xl font-semibold tracking-tight text-slate-900">{{ $rupiah($invoiceTotals->total_nilai) }}</p>
-                </div>
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M3.75 5.25h16.5a1.5 1.5 0 0 1 1.5 1.5v10.5a1.5 1.5 0 0 1-1.5 1.5H3.75a1.5 1.5 0 0 1-1.5-1.5V6.75a1.5 1.5 0 0 1 1.5-1.5Z" />
-                    </svg>
-                </span>
-            </div>
+        <article class="rounded-xl border border-slate-200 bg-white p-4">
+            <p class="text-xs font-medium text-slate-500">Total Tagihan Periode Ini</p>
+            <p class="mt-2 text-xl font-semibold tracking-tight text-slate-900">{{ $rupiah($invoiceTotals->total_nilai) }}</p>
             <div class="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-[11px]">
                 <div class="flex justify-between gap-2">
                     <span class="text-slate-500">DPP</span>
@@ -113,19 +95,10 @@
             </div>
         </article>
 
-        <article class="rounded-xl border border-amber-200 bg-white p-4 shadow-xs">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <p class="text-xs font-medium text-slate-500">Status Pembayaran</p>
-                    <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ number_format((int) $invoiceTotals->total) }}</p>
-                    <p class="text-[11px] text-slate-400">invoice pada periode ini</p>
-                </div>
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m6.23 2.19A9.75 9.75 0 1 1 11.1 2.32a9.75 9.75 0 0 1 10.13 9.62Z" />
-                    </svg>
-                </span>
-            </div>
+        <article class="rounded-xl border border-slate-200 bg-white p-4">
+            <p class="text-xs font-medium text-slate-500">Status Pembayaran</p>
+            <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ number_format((int) $invoiceTotals->total) }}</p>
+            <p class="text-[11px] text-slate-400">invoice pada periode ini</p>
             <div class="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-[11px]">
                 <div class="flex justify-between gap-2">
                     <span class="text-emerald-700">Lunas</span>
@@ -142,31 +115,22 @@
             </div>
         </article>
 
-        <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <p class="text-xs font-medium text-slate-500">Jadwal Penagihan &amp; Reminder</p>
-                    @if ($nextSchedule)
-                        <p class="mt-2 text-lg font-semibold tracking-tight text-slate-900">{{ $nextSchedule['area'] }}</p>
-                        <p class="text-xs text-slate-500">
-                            {{ $nextSchedule['date']->format('d/m/Y') }} ·
-                            {{ $nextSchedule['area'] === 'Cijambe' ? 'Tagihan akhir bulan, kirim tgl 1' : 'Kirim invoice tgl '.$nextSchedule['date']->day }}
-                        </p>
-                    @else
-                        <p class="mt-2 text-sm text-slate-500">Belum ada jadwal tersedia</p>
-                    @endif
-                </div>
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h7.5m-7.5 3.75h7.5m-7.5 3.75h4.5M6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75Z" />
-                    </svg>
-                </span>
-            </div>
+        <article class="rounded-xl border border-slate-200 bg-white p-4">
+            <p class="text-xs font-medium text-slate-500">Jadwal Penagihan &amp; Reminder</p>
+            @if ($nextSchedule)
+                <p class="mt-2 text-lg font-semibold tracking-tight text-slate-900">{{ $nextSchedule['area'] }}</p>
+                <p class="text-xs text-slate-500">
+                    {{ $nextSchedule['date']->format('d/m/Y') }} ·
+                    {{ $nextSchedule['area'] === 'Cijambe' ? 'Tagihan akhir bulan, kirim tgl 1' : 'Kirim invoice tgl '.$nextSchedule['date']->day }}
+                </p>
+            @else
+                <p class="mt-2 text-sm text-slate-500">Belum ada jadwal tersedia</p>
+            @endif
             <div class="mt-4 border-t border-slate-100 pt-3">
                 <p class="text-[11px] font-medium text-slate-600">Pengingat WhatsApp</p>
                 <div class="mt-2 flex flex-wrap gap-1.5">
                     @foreach (['H-3', 'H-2', 'H-1'] as $reminder)
-                        <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800">{{ $reminder }}</span>
+                        <span class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700">{{ $reminder }}</span>
                     @endforeach
                 </div>
             </div>
@@ -175,7 +139,7 @@
 
     <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(18rem,0.85fr)]">
         <div class="min-w-0 space-y-5">
-        <section aria-labelledby="invoice-heading" class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        <section aria-labelledby="invoice-heading" class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div class="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 id="invoice-heading" class="text-sm font-semibold text-slate-900">Invoice Terbaru</h2>
@@ -334,18 +298,18 @@
             </div>
         </section>
 
-        <section aria-labelledby="reminder-heading" class="rounded-xl border border-amber-200 bg-white p-4 shadow-xs">
+        <section aria-labelledby="reminder-heading" class="rounded-xl border border-slate-200 bg-white p-4">
             <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 id="reminder-heading" class="text-sm font-semibold text-slate-900">Pengingat Jatuh Tempo</h2>
                     <p class="mt-0.5 text-xs text-slate-500">Pengingat dijadwalkan sebelum tanggal jatuh tempo sesuai aturan area.</p>
                 </div>
-                <span class="text-[10px] font-medium text-amber-800">Kanal sesuai area</span>
+                <span class="text-[10px] font-medium text-slate-500">Kanal sesuai area</span>
             </div>
             <div class="mt-3 grid grid-cols-3 gap-2">
                 @foreach ([['H-3', '3 hari sebelumnya'], ['H-2', '2 hari sebelumnya'], ['H-1', '1 hari sebelumnya']] as [$reminder, $description])
-                    <div class="rounded-lg border border-amber-100 bg-amber-50/70 px-2 py-2 text-center">
-                        <p class="text-xs font-semibold text-amber-800">{{ $reminder }}</p>
+                    <div class="rounded-lg border border-slate-200 bg-white px-2 py-2 text-center">
+                        <p class="text-xs font-semibold text-slate-700">{{ $reminder }}</p>
                         <p class="mt-0.5 text-[10px] leading-tight text-slate-600">{{ $description }}</p>
                     </div>
                 @endforeach
@@ -354,7 +318,7 @@
         </div>
 
         <aside class="space-y-5">
-            <section aria-labelledby="schedule-heading" class="rounded-xl border border-slate-200 bg-white shadow-xs">
+            <section aria-labelledby="schedule-heading" class="rounded-xl border border-slate-200 bg-white">
                 <div class="border-b border-slate-200 px-4 py-4">
                     <h2 id="schedule-heading" class="text-sm font-semibold text-slate-900">Jadwal Penagihan</h2>
                     <p class="mt-0.5 text-xs text-slate-500">Jadwal rutin penagihan per area.</p>
@@ -375,7 +339,7 @@
 
             </section>
 
-            <section aria-labelledby="shortcut-heading" class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <section aria-labelledby="shortcut-heading" class="rounded-xl border border-slate-200 bg-white p-4">
                 <h2 id="shortcut-heading" class="text-sm font-semibold text-slate-900">Akses Cepat</h2>
                 <div class="mt-3 grid gap-2">
                     <a href="{{ route('data-user.create') }}"
